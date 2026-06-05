@@ -1,0 +1,31 @@
+{
+  "Name": "资深冒险者",
+  "ClassDistribution": {
+    "Warrior": 30,
+    "Wizard": 25,
+    "Taoist": 25,
+    "Assassin": 20
+  },
+  "MinLevel": 35,
+  "MaxLevel": 70,
+  "ActiveMaps": [
+    "盟重省",
+    "祖玛寺庙",
+    "牛魔寺庙",
+    "死亡山谷",
+    "赤月洞"
+  ],
+  "BehaviorWeights": {
+    "Grind": 35,
+    "Idle": 15,
+    "Explore": 15,
+    "Farm": 15,
+    "PK": 10,
+    "Trade": 10
+  },
+  "MinBehaviorSwitchSeconds": 120,
+  "MaxBehaviorSwitchSeconds": 600,
+  "MoveSpeedScale": 1.0,
+  "NamePrefix": "",
+  "ChatMessagesPerHour": 4
+}
