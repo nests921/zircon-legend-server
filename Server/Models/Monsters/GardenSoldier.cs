@@ -78,12 +78,9 @@ namespace Zircon.Server.Models.Monsters
           for (int i = -1; i <= 1; ++i)
           {
             foreach (MapObject target in this.GetTargets(this.CurrentMap, Functions.Move(this.CurrentLocation, Functions.ShiftDirection(this.Direction, i), distance), 0))
-              this.ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(400.0), ActionType.DelayAttack, new object[3]
-              {
-                (object) target,
-                (object) this.GetDC(),
-                (object) this.AttackElement
-              }));
+              this.ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(400.0), ActionType.DelayAttack, target,
+                this.GetDC(),
+                this.AttackElement));
           }
         }
       }
@@ -99,12 +96,9 @@ namespace Zircon.Server.Models.Monsters
         Location = this.CurrentLocation,
         Targets = new List<uint>() { this.Target.ObjectID }
       });
-      this.ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(400.0), ActionType.DelayAttack, new object[3]
-      {
-        (object) this.Target,
-        (object) this.GetMC(),
-        (object) this.AttackElement
-      }));
+      this.ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(400.0), ActionType.DelayAttack, this.Target,
+        this.GetMC(),
+        this.AttackElement));
     }
   }
 }

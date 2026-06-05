@@ -771,13 +771,7 @@ namespace Zircon.Server.Models
             bool flag = true;
             foreach (Cell cell in CurrentMap.GetCells(location, 0, 2))
             {
-                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(500.0), ActionType.DelayMagic, new object[4]
-                {
-                    MagicType.Qierbian,
-                    cell,
-                    flag,
-                    location
-                }));
+                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(500.0), ActionType.DelayMagic, MagicType.Qierbian, cell, flag, location));
                 flag = false;
             }
         }
@@ -1035,25 +1029,25 @@ namespace Zircon.Server.Models
             switch (action.Type)
             {
                 case ActionType.DelayAttack:
-                    Attack((MapObject) action.Data[0], (int) action.Data[1], (Element) action.Data[2]);
+                    Attack((MapObject)action.ObjArg!, action.IntArg1, (Element)action.IntArg2);
                     return;
                 case ActionType.DelayMagic:
-                    switch ((MagicType) action.Data[0])
+                    switch ((MagicType)action.IntArg1)
                     {
                         case MagicType.FireWall:
-                            FireWallEnd((Cell)action.Data[1]);
+                            FireWallEnd((Cell)action.ObjArg!);
                             break;
                         case MagicType.DragonRepulse:
-                            DragonRepulseEnd((MapObject)action.Data[1]);
+                            DragonRepulseEnd((MapObject)action.ObjArg!);
                             break;
                         case MagicType.Purification:
-                            Purify((MapObject) action.Data[1]);
+                            Purify((MapObject)action.ObjArg!);
                             break;
                         case MagicType.MonsterDeathCloud:
-                            DeathCloudEnd((Cell)action.Data[1], (bool)action.Data[2], (Point)action.Data[3]);
+                            DeathCloudEnd((Cell)action.ObjArg!, action.IntArg2 != 0, new System.Drawing.Point(action.IntArg3 >> 16, action.IntArg3 & 0xFFFF));
                             break;
                         case MagicType.Qierbian:
-                            QierbianEnd((Cell)action.Data[1], (bool)action.Data[2], (Point)action.Data[3]);
+                            QierbianEnd((Cell)action.ObjArg!, action.IntArg2 != 0, new System.Drawing.Point(action.IntArg3 >> 16, action.IntArg3 & 0xFFFF));
                             break;
                     }
                     break;
@@ -3406,12 +3400,9 @@ namespace Zircon.Server.Models
                             foreach (MapObject ob in cell1.Objects)
                             {
                                 if (CanAttackTarget(ob))
-                                    ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, new object[3]
-                                    {
-                                        ob,
+                                    ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, ob,
                                         GetDC(),
-                                        element
-                                    }));
+                                        element));
                             }
                         }
 
@@ -3427,12 +3418,9 @@ namespace Zircon.Server.Models
                                     foreach (MapObject ob in cell2.Objects)
                                     {
                                         if (CanAttackTarget(ob))
-                                            ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, new object[3]
-                                            {
-                                                ob,
+                                            ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, ob,
                                                 (GetDC() / 2),
-                                                element
-                                            }));
+                                                element));
                                     }
                                 }
                                 
@@ -3446,12 +3434,9 @@ namespace Zircon.Server.Models
                                         {
                                             MapObject current = enumerator.Current;
                                             if (CanAttackTarget(current))
-                                                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, new object[3]
-                                                {
-                                                    current,
+                                                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, current,
                                                     (GetDC() / 2),
-                                                    element
-                                                }));
+                                                    element));
                                         }
                                         break;
                                     }
@@ -3469,12 +3454,9 @@ namespace Zircon.Server.Models
                                     foreach (MapObject ob in cell4.Objects)
                                     {
                                         if (CanAttackTarget(ob))
-                                            ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, new object[3]
-                                            {
-                                                ob,
+                                            ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, ob,
                                                 (GetDC() / 2),
-                                                element
-                                            }));
+                                                element));
                                     }
                                 }
 
@@ -3488,12 +3470,9 @@ namespace Zircon.Server.Models
                                         {
                                             MapObject current = enumerator.Current;
                                             if (CanAttackTarget(current))
-                                                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, new object[3]
-                                                {
-                                                    current,
+                                                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, current,
                                                     (GetDC() / 2),
-                                                    element
-                                                }));
+                                                    element));
                                         }
                                         break;
                                     }

@@ -695,7 +695,7 @@ namespace Zircon.Server.Models
             switch (action.Type)
             {
                 case ActionType.BroadCastPacket:
-                    Broadcast((Packet)action.Data[0]);
+                    Broadcast((Packet)action.ObjArg!);
                     break;
             }
         }

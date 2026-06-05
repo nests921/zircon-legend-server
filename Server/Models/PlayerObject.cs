@@ -304,47 +304,48 @@ namespace Zircon.Server.Models
             {
                 case ActionType.Turn:
                     PacketWaiting = false;
-                    Turn((MirDirection)action.Data[0]);
+                    Turn((MirDirection)action.IntArg1);
                     return;
                 case ActionType.Harvest:
                     PacketWaiting = false;
-                    Harvest((MirDirection)action.Data[0]);
+                    Harvest((MirDirection)action.IntArg1);
                     return;
                 case ActionType.Move:
                     PacketWaiting = false;
-                    Move((MirDirection)action.Data[0], (int)action.Data[1]);
+                    Move((MirDirection)action.IntArg1, action.IntArg2);
                     return;
                 case ActionType.Magic:
                     PacketWaiting = false;
-                    Magic((C.Magic)action.Data[0]);
+                    Magic((C.Magic)action.ObjArg!);
                     return;
                 case ActionType.Mining:
                     PacketWaiting = false;
-                    Mining((MirDirection)action.Data[0]);
+                    Mining((MirDirection)action.IntArg1);
                     return;
                 case ActionType.Attack:
                     PacketWaiting = false;
-                    Attack((MirDirection)action.Data[0], (MagicType)action.Data[1]);
+                    Attack((MirDirection)action.IntArg1, (MagicType)action.IntArg2);
                     return;
                 case ActionType.DelayAttack:
-                    Attack((MapObject)action.Data[0], (List<UserMagic>)action.Data[1], (bool)action.Data[2], (int)action.Data[3]);
+                    var (delayTarget, delayMagics) = action.GetArgs2<MapObject, List<UserMagic>>();
+                    Attack(delayTarget!, delayMagics!, action.IntArg1 != 0, action.IntArg2);
                     return;
                 case ActionType.DelayMagic:
-                    CompleteMagic(action.Data);
+                    CompleteMagic(action);
                     return;
                 case ActionType.DelayedAttackDamage:
-                    ob = (MapObject)action.Data[0];
+                    ob = (MapObject)action.ObjArg!;
 
                     if (!CanAttackTarget(ob)) return;
 
-                    ob.Attacked(this, (int)action.Data[1], (Element)action.Data[2], (bool)action.Data[3], (bool)action.Data[4], (bool)action.Data[5], (bool)action.Data[6]);
+                    ob.Attacked(this, action.IntArg1, (Element)action.IntArg2, action.GetFlag(0), action.GetFlag(1), action.GetFlag(2), action.GetFlag(3));
                     return;
                 case ActionType.DelayedMagicDamage:
-                    ob = (MapObject)action.Data[1];
+                    var (dmMagics, dmOb, dmStats) = action.GetArgs3<List<UserMagic>, MapObject, Stats>();
 
-                    if (!CanAttackTarget(ob)) return;
+                    if (!CanAttackTarget(dmOb!)) return;
 
-                    MagicAttack((List<UserMagic>)action.Data[0], ob, (bool)action.Data[2], (Stats)action.Data[3], (int)action.Data[4]);
+                    MagicAttack(dmMagics!, dmOb!, action.IntArg1 != 0, dmStats, action.IntArg2);
                     return;
                 case ActionType.Mount:
                     PacketWaiting = false;
@@ -14403,7 +14404,7 @@ namespace Zircon.Server.Models
             if (hasBladeStorm)
             {
                 power /= 2;
-                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(300), ActionType.DelayedAttackDamage, ob, power, element, true, true, ob.Stats[Stat.MagicShield] == 0, true));
+                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(300), ActionType.DelayedAttackDamage, ob, power, (int)element, true, true, ob.Stats[Stat.MagicShield] == 0, true));
             }
 
             if (destroySheildChance > 0)
@@ -15326,7 +15327,7 @@ namespace Zircon.Server.Models
                 int damagePvP = Math.Min(50, GetMC() / 5 + GetElementPower(ObjectType.Monster, Stat.LightningAttack) / 2);
 
                 Broadcast(new S.ObjectEffect { ObjectID = attacker.ObjectID, Effect = Effect.ThunderBolt });
-                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(300), ActionType.DelayedAttackDamage, attacker, attacker.Race == ObjectType.Player ? damagePvP : damagePvE, Element.Lightning, false, false, true, true));
+                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(300), ActionType.DelayedAttackDamage, attacker, attacker.Race == ObjectType.Player ? damagePvP : damagePvE, (int)Element.Lightning, false, false, true, true));
 
                 if (Buffs.Any(x => x.Type == BuffType.JudgementOfHeaven) && Magics.TryGetValue(MagicType.JudgementOfHeaven, out magic))
                     LevelMagic(magic);
@@ -15482,9 +15483,39 @@ namespace Zircon.Server.Models
             }
         }
 
-        public void CompleteMagic(params object[] data)
+        public void CompleteMagic(DelayedAction action)
         {
-            List<UserMagic> magics = (List<UserMagic>)data[0];
+            // 从 DelayedAction 结构中解包数据
+            List<UserMagic>? magics;
+            object? data1, data3;
+            bool hasThreeArgs;
+
+            if (action.ObjArg is ValueTuple<object?, object?, object?> t3)
+            {
+                magics = t3.Item1 as List<UserMagic>;
+                data1 = t3.Item2;
+                data3 = t3.Item3;
+                hasThreeArgs = true;
+            }
+            else if (action.ObjArg is ValueTuple<object?, object?> t2)
+            {
+                magics = t2.Item1 as List<UserMagic>;
+                data1 = t2.Item2;
+                data3 = null;
+                hasThreeArgs = false;
+            }
+            else
+            {
+                magics = action.ObjArg as List<UserMagic>;
+                data1 = null;
+                data3 = null;
+                hasThreeArgs = false;
+            }
+
+            if (magics == null) return;
+
+            int data2Int = action.IntArg1;
+
             foreach (UserMagic magic in magics)
             {
 
@@ -15493,10 +15524,10 @@ namespace Zircon.Server.Models
 
                     #region Warrior
                     case MagicType.Interchange:
-                        InterchangeEnd(magic, (MapObject)data[1]);
+                        InterchangeEnd(magic, (MapObject)data1!);
                         break;
                     case MagicType.Beckon:
-                        BeckonEnd(magic, (MapObject)data[1]);
+                        BeckonEnd(magic, (MapObject)data1!);
                         break;
                     case MagicType.MassBeckon:
                         MassBeckonEnd(magic);
@@ -15511,11 +15542,11 @@ namespace Zircon.Server.Models
                         ReflectDamageEnd(magic);
                         break;
                     case MagicType.Fetter:
-                        FetterEnd(magic, (Cell)data[1]);
+                        FetterEnd(magic, (Cell)data1!);
                         break;
                     case MagicType.SwiftBlade:
                     case MagicType.SeismicSlam:
-                        Cell cell = (Cell)data[1];
+                        Cell cell = (Cell)data1!;
                         if (cell == null || cell.Objects == null) continue;
 
                         for (int i = cell.Objects.Count - 1; i >= 0; i--)
@@ -15541,39 +15572,39 @@ namespace Zircon.Server.Models
                     case MagicType.MeteorShower:
                     case MagicType.ThunderStrike:
                     case MagicType.DragonRepulse:
-                        MagicAttack(magics, (MapObject)data[1], true);
+                        MagicAttack(magics, (MapObject)data1!, true);
                         break;
                     case MagicType.Repulsion:
-                        RepulsionEnd(magic, (Cell)data[1], (MirDirection)data[2]);
+                        RepulsionEnd(magic, (Cell)data1!, (MirDirection)data2Int);
                         break;
                     case MagicType.ScortchedEarth:
                     case MagicType.LightningBeam:
                     case MagicType.FrozenEarth:
                     case MagicType.BlowEarth:
                     case MagicType.GreaterFrozenEarth:
-                        AttackCell(magics, (Cell)data[1], (bool)data[2]);
+                        AttackCell(magics, (Cell)data1!, data2Int != 0);
                         break;
                     case MagicType.FireStorm:
                     case MagicType.LightningWave:
                     case MagicType.IceStorm:
                     case MagicType.DragonTornado:
                     case MagicType.Asteroid:
-                        AttackCell(magics, (Cell)data[1], true);
+                        AttackCell(magics, (Cell)data1!, true);
                         break;
                     case MagicType.ChainLightning:
-                        ChainLightningEnd(magics, (Cell)data[1], (int)data[2]);
+                        ChainLightningEnd(magics, (Cell)data1!, data2Int);
                         break;
                     case MagicType.Teleportation:
                         TeleportationEnd(magic);
                         break;
                     case MagicType.ElectricShock:
-                        ElectricShockEnd(magic, (MonsterObject)data[1]);
+                        ElectricShockEnd(magic, (MonsterObject)data1!);
                         break;
                     case MagicType.ExpelUndead:
-                        ExpelUndeadEnd(magic, (MonsterObject)data[1]);
+                        ExpelUndeadEnd(magic, (MonsterObject)data1!);
                         break;
                     case MagicType.FireWall:
-                        FireWallEnd(magic, (Cell)data[1], (int)data[2]);
+                        FireWallEnd(magic, (Cell)data1!, data2Int);
                         break;
                     case MagicType.MagicShield:
                         MagicShieldEnd(magic);
@@ -15582,13 +15613,13 @@ namespace Zircon.Server.Models
                         FrostBiteEnd(magic);
                         break;
                     case MagicType.GeoManipulation:
-                        GeoManipulationEnd(magic, (Point)data[1]);
+                        GeoManipulationEnd(magic, action.GetPackedPoint());
                         break;
                     case MagicType.Renounce:
                         RenounceEnd(magic);
                         break;
                     case MagicType.Tempest:
-                        TempestEnd(magic, (Cell)data[1], (int)data[2]);
+                        TempestEnd(magic, (Cell)data1!, data2Int);
                         break;
                     case MagicType.JudgementOfHeaven:
                         JudgementOfHeavenEnd(magic);
@@ -15600,16 +15631,16 @@ namespace Zircon.Server.Models
                     #region Taoist
 
                     case MagicType.Heal:
-                        HealEnd(magic, (MapObject)data[1]);
+                        HealEnd(magic, (MapObject)data1!);
                         break;
                     case MagicType.PoisonDust:
-                        PoisonDustEnd(magics, (MapObject)data[1], (PoisonType)data[2]);
+                        PoisonDustEnd(magics, (MapObject)data1!, (PoisonType)data2Int);
                         break;
                     case MagicType.ExplosiveTalisman:
                     case MagicType.EvilSlayer:
                     case MagicType.GreaterEvilSlayer:
                     case MagicType.ImprovedExplosiveTalisman:
-                        MagicAttack(magics, (MapObject)data[1], (bool)data[2], (Stats)data[3]);
+                        MagicAttack(magics, (MapObject)data1!, data2Int != 0, (Stats)data3!);
                         break;
                     case MagicType.Invisibility:
                         InvisibilityEnd(magic, this);
@@ -15618,45 +15649,45 @@ namespace Zircon.Server.Models
                         StrengthOfFaithEnd(magic);
                         break;
                     case MagicType.Transparency:
-                        TransparencyEnd(magic, this, (Point)data[1]);
+                        TransparencyEnd(magic, this, action.GetPackedPoint());
                         break;
                     case MagicType.CelestialLight:
                         CelestialLightEnd(magic);
                         break;
                     case MagicType.DemonExplosion:
-                        DemonExplosionEnd(magic, (Stats)data[1]);
+                        DemonExplosionEnd(magic, (Stats)data1!);
                         break;
                     case MagicType.MagicResistance:
                     case MagicType.ElementalSuperiority:
-                        BuffCell(magic, (Cell)data[1], (Stats)data[2]);
+                        BuffCell(magic, (Cell)data1!, (Stats)data3!);
                         break;
                     case MagicType.SummonSkeleton:
                     case MagicType.SummonJinSkeleton:
                     case MagicType.SummonShinsu:
                     case MagicType.SummonDemonicCreature:
-                        SummonEnd(magic, (Map)data[1], (Point)data[2], (MonsterInfo)data[3]);
+                        SummonEnd(magic, (Map)data1!, action.GetPackedPoint(), (MonsterInfo)data3!);
                         break;
                     case MagicType.TrapOctagon:
-                        TrapOctagonEnd(magic, (Map)data[1], (Point)data[2]);
+                        TrapOctagonEnd(magic, (Map)data1!, action.GetPackedPoint());
                         break;
                     case MagicType.Resilience:
                     case MagicType.MassInvisibility:
                     case MagicType.BloodLust:
                     case MagicType.MassHeal:
                     case MagicType.LifeSteal:
-                        BuffCell(magic, (Cell)data[1], null);
+                        BuffCell(magic, (Cell)data1!, null);
                         break;
                     case MagicType.TaoistCombatKick:
-                        TaoistCombatKick(magic, (Cell)data[1], (MirDirection)data[2]);
+                        TaoistCombatKick(magic, (Cell)data1!, (MirDirection)data2Int);
                         break;
                     case MagicType.Purification:
-                        PurificationEnd(magics, (MapObject)data[1]);
+                        PurificationEnd(magics, (MapObject)data1!);
                         break;
                     case MagicType.Resurrection:
-                        ResurrectionEnd(magic, (PlayerObject)data[1]);
+                        ResurrectionEnd(magic, (PlayerObject)data1!);
                         break;
                     case MagicType.Infection:
-                        InfectionEnd(magics, (MapObject)data[1]);
+                        InfectionEnd(magics, (MapObject)data1!);
                         break;
 
                     #endregion
@@ -15670,13 +15701,13 @@ namespace Zircon.Server.Models
                         CloakEnd(magic, this, false);
                         break;
                     case MagicType.WraithGrip:
-                        WraithGripEnd(magic, (MapObject)data[1]);
+                        WraithGripEnd(magic, (MapObject)data1!);
                         break;
                     case MagicType.Abyss:
-                        AbyssEnd(magic, (MapObject)data[1]);
+                        AbyssEnd(magic, (MapObject)data1!);
                         break;
                     case MagicType.HellFire:
-                        HellFireEnd(magic, (MapObject)data[1]);
+                        HellFireEnd(magic, (MapObject)data1!);
                         break;
                     case MagicType.TheNewBeginning:
                         TheNewBeginningEnd(magic, this);
@@ -15695,10 +15726,10 @@ namespace Zircon.Server.Models
                         break;
 
                     case MagicType.Rake:
-                        RakeEnd(magic, (Cell)data[1]);
+                        RakeEnd(magic, (Cell)data1!);
                         break;
                     case MagicType.FlashOfLight:
-                        AttackCell(magics, (Cell)data[1], true);
+                        AttackCell(magics, (Cell)data1!, true);
                         break;
 
                     #endregion

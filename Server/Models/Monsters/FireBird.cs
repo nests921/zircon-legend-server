@@ -49,7 +49,7 @@ namespace Zircon.Server.Models.Monsters
         public override void ProcessAction(DelayedAction action)
         {
             if (action.Type == ActionType.RangeAttack)
-                ScorchedEarth((MirDirection)action.Data[0]);
+                ScorchedEarth((MirDirection)action.IntArg1);
             else
                 base.ProcessAction(action);
         }
@@ -71,12 +71,9 @@ namespace Zircon.Server.Models.Monsters
                     Location = CurrentLocation
                 });
                 foreach (MapObject target in GetTargets(CurrentMap, Functions.Move(CurrentLocation, Direction, 2), 1))
-                    ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(400.0), ActionType.DelayAttack, new object[3]
-                    {
-                        target,
+                    ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(400.0), ActionType.DelayAttack, target,
                         GetDC(),
-                        AttackElement
-                    }));
+                        AttackElement));
             }
         }
 
@@ -89,10 +86,7 @@ namespace Zircon.Server.Models.Monsters
             else
             {
                 foreach (MirDirection mirDirection in Enum.GetValues(typeof(MirDirection)))
-                    ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + 500 * (int)mirDirection)), ActionType.RangeAttack, new object[1]
-                    {
-                        mirDirection
-                    }));
+                    ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + 500 * (int)mirDirection)), ActionType.RangeAttack, (int)mirDirection));
             }
         }
 
@@ -140,12 +134,9 @@ namespace Zircon.Server.Models.Monsters
                             foreach (MapObject ob in cell1.Objects)
                             {
                                 if (CanAttackTarget(ob))
-                                    ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, new object[3]
-                                    {
-                    ob,
+                                    ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, ob,
                     GetMC(),
-                    element
-                                    }));
+                    element));
                             }
                         }
                         switch (mirDirection)
@@ -163,12 +154,9 @@ namespace Zircon.Server.Models.Monsters
                                         foreach (MapObject ob in cell2.Objects)
                                         {
                                             if (CanAttackTarget(ob))
-                                                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, new object[3]
-                                                {
-                          ob,
+                                                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, ob,
                           GetMC(),
-                          element
-                                                }));
+                          element));
                                         }
                                     }
                                     Cell cell3 = CurrentMap.GetCell(Functions.Move(location, Functions.ShiftDirection(mirDirection, 2)));
@@ -183,12 +171,9 @@ namespace Zircon.Server.Models.Monsters
                                                 {
                                                     MapObject current = enumerator.Current;
                                                     if (CanAttackTarget(current))
-                                                        ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, new object[3]
-                                                        {
-                              current,
+                                                        ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, current,
                               GetMC(),
-                              element
-                                                        }));
+                              element));
                                                 }
                                                 break;
                                             }
@@ -214,12 +199,9 @@ namespace Zircon.Server.Models.Monsters
                                         foreach (MapObject ob in cell4.Objects)
                                         {
                                             if (CanAttackTarget(ob))
-                                                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, new object[3]
-                                                {
-                          ob,
+                                                ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, ob,
                           GetMC(),
-                          element
-                                                }));
+                          element));
                                         }
                                     }
                                     Cell cell5 = CurrentMap.GetCell(Functions.Move(location, Functions.ShiftDirection(mirDirection, 1)));
@@ -234,12 +216,9 @@ namespace Zircon.Server.Models.Monsters
                                                 {
                                                     MapObject current = enumerator.Current;
                                                     if (CanAttackTarget(current))
-                                                        ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, new object[3]
-                                                        {
-                              current,
+                                                        ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double)(500 + distance1 * 75)), ActionType.DelayAttack, current,
                               GetMC(),
-                              element
-                                                        }));
+                              element));
                                                 }
                                                 break;
                                             }

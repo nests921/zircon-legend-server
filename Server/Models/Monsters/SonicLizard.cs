@@ -30,7 +30,7 @@ namespace Zircon.Server.Models.Monsters
             switch (action.Type)
             {
                 case ActionType.DelayAttack:
-                    Attack((MapObject)action.Data[0], (bool)action.Data[1]);
+                    Attack((MapObject)action.ObjArg!, action.IntArg1 != 0);
                     return;
             }
 

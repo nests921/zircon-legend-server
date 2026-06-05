@@ -28,7 +28,7 @@ namespace Zircon.Server.Models.Monsters
             switch (action.Type)
             {
                 case ActionType.DelayAttack:
-                    Heal((MapObject)action.Data[0]);
+                    Heal((MapObject)action.ObjArg!);
                     return;
             }
 

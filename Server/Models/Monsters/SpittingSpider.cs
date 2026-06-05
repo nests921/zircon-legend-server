@@ -48,8 +48,7 @@ namespace Zircon.Server.Models.Monsters
                     {
                         if (this.CanAttackTarget(ob))
                         {
-                            this.ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(400.0), ActionType.DelayAttack, new object[3]
-                            { ob, dc, AttackElement }));
+                            this.ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(400.0), ActionType.DelayAttack, ob, dc, AttackElement));
                             break;
                         }
                     }

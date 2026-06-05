@@ -112,12 +112,9 @@ namespace Zircon.Server.Models.Monsters
           if (enumerator.MoveNext())
           {
             MapObject current = enumerator.Current;
-            ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(400.0), ActionType.DelayAttack, new object[3]
-            {
-              (object) current,
-              (object) GetDC(),
-              (object) AttackElement
-            }));
+            ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds(400.0), ActionType.DelayAttack, current,
+              GetDC(),
+              AttackElement));
           }
         }
       }

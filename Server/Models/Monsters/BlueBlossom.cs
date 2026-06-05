@@ -34,7 +34,7 @@ namespace Zircon.Server.Models.Monsters
     public override void ProcessAction(DelayedAction action)
     {
       if (action.Type == ActionType.DelayAttack)
-        this.Heal((MapObject) action.Data[0]);
+        this.Heal((MapObject) action.ObjArg!);
       else
         base.ProcessAction(action);
     }
@@ -65,10 +65,7 @@ namespace Zircon.Server.Models.Monsters
         Targets = new List<uint>() { this.Target.ObjectID }
       });
       this.UpdateAttackTime();
-      this.ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double) (400 + Functions.Distance(this.CurrentLocation, this.Target.CurrentLocation) * 48)), ActionType.DelayAttack, new object[1]
-      {
-        (object) this.Target
-      }));
+      this.ActionList.Add(new DelayedAction(SEnvir.Now.AddMilliseconds((double) (400 + Functions.Distance(this.CurrentLocation, this.Target.CurrentLocation) * 48)), ActionType.DelayAttack, (object) this.Target));
     }
   }
 }
