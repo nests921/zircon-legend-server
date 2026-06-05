@@ -474,6 +474,9 @@ namespace Server.Envir
 
             // 初始化假人系统
             Zircon.Server.Models.Bots.BotManager.Initialize();
+
+            // 初始化多城堡攻城系统
+            Zircon.Server.Models.Castles.CastleSiegeManager.Initialize();
         }
 
         private static void CreateMovements()
@@ -888,6 +891,10 @@ namespace Server.Envir
 
                         // 假人系统自动调节
                         try { Zircon.Server.Models.Bots.BotManager.Tick(); }
+                        catch (Exception ex) { LogService.Log(ex); }
+
+                        // 多城堡攻城系统
+                        try { Zircon.Server.Models.Castles.CastleSiegeManager.Tick(); }
                         catch (Exception ex) { LogService.Log(ex); }
 
                         for (int i = ConquestWars.Count - 1; i >= 0; i--)

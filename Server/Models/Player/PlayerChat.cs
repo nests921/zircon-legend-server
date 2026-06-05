@@ -766,62 +766,9 @@ namespace Zircon.Server.Models
                         war.EndTime = DateTime.MinValue;
                         break;
                     case "TAKECASTLE":
-                        if (!GameMaster || Character.Account.Identify < AccountIdentity.Admin) return;
-                        if (parts.Length < 2) return;
-
-                        if (!int.TryParse(parts[1], out value)) return;
-
-                        castle = SEnvir.CastleInfoList.Binding.FirstOrDefault(x => x.Index == value);
-
-                        if (castle == null) return;
-
-                        if (Character.Account.GuildMember == null || Character.Account.GuildMember.Guild == null)
-                        {
-                            var ownerGuild = SEnvir.GuildInfoList.Binding.FirstOrDefault(x => x.Castle == castle);
-
-                            if (ownerGuild == null) return;
-
-                            ownerGuild.Castle = null;
-
-                            foreach (SConnection con in NetworkService.Connections)
-                            {
-                                switch (con.Stage)
-                                {
-                                    case GameStage.Game:
-                                    case GameStage.Observer:
-                                        con.ReceiveChat(string.Format(con.Language.ConquestLost, ownerGuild.GuildName, castle.Name), MessageType.System);
-                                        break;
-                                    default: continue;
-                                }
-                            }
-
-                            SEnvir.Broadcast(new S.GuildCastleInfo { Index = castle.Index, Owner = string.Empty });
-
-                            foreach (PlayerObject user in SEnvir.Players)
-                                user.ApplyCastleBuff();
-
+                        // 交由 CommandRegistry 处理（新多城堡系统）
+                        if (CommandRegistry.TryExecute(this, "@" + text))
                             return;
-                        }
-
-                        Character.Account.GuildMember.Guild.Castle = castle;
-
-                        foreach (SConnection con in NetworkService.Connections)
-                        {
-                            switch (con.Stage)
-                            {
-                                case GameStage.Game:
-                                case GameStage.Observer:
-                                    con.ReceiveChat(string.Format(con.Language.ConquestCapture, Character.Account.GuildMember.Guild.GuildName, castle.Name), MessageType.System);
-                                    break;
-                                default: continue;
-                            }
-                        }
-
-                        SEnvir.Broadcast(new S.GuildCastleInfo { Index = castle.Index, Owner = Character.Account.GuildMember.Guild.GuildName });
-
-                        foreach (PlayerObject user in SEnvir.Players)
-                            user.ApplyCastleBuff();
-
                         break;
 
                     case "在线统计":
@@ -1059,6 +1006,11 @@ namespace Zircon.Server.Models
                     case "阵营声望":
                         if (Character.Account.Identify < AccountIdentity.Admin) return;
                         FactionCommands.SetReputation(this, parts);
+                        break;
+                    default:
+                        // 未知命令，尝试通过 CommandRegistry 处理
+                        if (CommandRegistry.TryExecute(this, "@" + text))
+                            return;
                         break;
                 }
             }

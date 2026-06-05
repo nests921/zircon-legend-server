@@ -1,0 +1,31 @@
+{
+  "castleId": 2,
+  "name": "比奇城",
+  "mapFileName": "0.map",
+  "gates": [
+    {
+      "location": { "x": 300, "y": 200 },
+      "maxHP": 120000
+    },
+    {
+      "location": { "x": 340, "y": 200 },
+      "maxHP": 120000
+    },
+    {
+      "location": { "x": 300, "y": 240 },
+      "maxHP": 120000
+    }
+  ],
+  "palaceStatueLocation": { "x": 320, "y": 180 },
+  "defenderSpawn": { "x": 315, "y": 190 },
+  "attackerSpawn": { "x": 310, "y": 230 },
+  "schedules": [
+    {
+      "dayOfWeek": "Sunday",
+      "hour": 20,
+      "minute": 0
+    }
+  ],
+  "taxableMapIndices": [ 6, 7, 8, 9, 10 ],
+  "guildTaxPercent": 65
+}
