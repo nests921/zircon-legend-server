@@ -91,13 +91,13 @@ namespace Server.Envir
 
             CleanUp();
 
-            if (!SEnvir.Connections.Contains(this))
+            if (!NetworkService.Connections.Contains(this))
                 throw new InvalidOperationException("Connection was not found in list");
 
-            SEnvir.Connections.Remove(this);
-            SEnvir.IPCount[IPAddress]--;
-            SEnvir.DBytesSent += TotalBytesSent;
-            SEnvir.DBytesReceived += TotalBytesReceived;
+            NetworkService.Connections.Remove(this);
+            NetworkService.IPCount[IPAddress]--;
+            NetworkService.DBytesSent += TotalBytesSent;
+            NetworkService.DBytesReceived += TotalBytesReceived;
         }
 
         public override void SendDisconnect(Packet p)
@@ -231,24 +231,24 @@ namespace Server.Envir
                 sb.Clear();
 
                 TryDisconnect();
-                SEnvir.IPBlocks[IPAddress] = SEnvir.Now.Add(Config.PacketBanTime);
+                NetworkService.IPBlocks[IPAddress] = SEnvir.Now.Add(Config.PacketBanTime);
 
 
-                for (int i = SEnvir.Connections.Count - 1; i >= 0; i--)
+                for (int i = NetworkService.Connections.Count - 1; i >= 0; i--)
                 {
-                    var con = SEnvir.Connections[i];
+                    var con = NetworkService.Connections[i];
                     if (con == null || con.Account == null)
                         continue;
 
                     if (!string.IsNullOrEmpty(checknum) && con.Account.LastSum == checknum)
                     {
                         LogService.Log($"断开相同验证码的连接 账号={con.Account} 角色={con.Player?.Character?.CharacterName ?? ""}");
-                        SEnvir.Connections[i].TryDisconnect();
+                        NetworkService.Connections[i].TryDisconnect();
                     }
                     else if (con.IPAddress == IPAddress)
                     {
                         LogService.Log($"断开相同IP的连接 账号={con.Account} 角色={con.Player?.Character?.CharacterName ?? ""}");
-                        SEnvir.Connections[i].TryDisconnect();
+                        NetworkService.Connections[i].TryDisconnect();
                     }
                 }
             }

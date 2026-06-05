@@ -30,7 +30,7 @@ namespace Zircon.Server.Models.Monsters
 
             DespawnTime = SEnvir.Now.AddMinutes(20);
 
-            foreach (SConnection con in SEnvir.Connections)
+            foreach (SConnection con in NetworkService.Connections)
                 con.ReceiveChat(string.Format(con.Language.NetherGateOpen, CurrentMap.Info.Description, CurrentLocation), MessageType.System);
         }
 
@@ -43,7 +43,7 @@ namespace Zircon.Server.Models.Monsters
                 if (SpawnInfo != null)
                     SpawnInfo.AliveCount--;
 
-                foreach (SConnection con in SEnvir.Connections)
+                foreach (SConnection con in NetworkService.Connections)
                     con.ReceiveChat(con.Language.NetherGateClosed, MessageType.System);
 
                 SpawnInfo = null;

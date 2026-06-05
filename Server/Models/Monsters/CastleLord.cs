@@ -156,7 +156,7 @@ namespace Zircon.Server.Models.Monsters
 
                 EXPOwner.Character.Account.GuildMember.Guild.Castle = War.Castle;
 
-                foreach (SConnection con in SEnvir.Connections)
+                foreach (SConnection con in NetworkService.Connections)
                     con.ReceiveChat(string.Format(con.Language.ConquestCapture, EXPOwner.Character.Account.GuildMember.Guild.GuildName, War.Castle.Name), MessageType.System);
 
                 SEnvir.Broadcast(new S.GuildCastleInfo { Index = War.Castle.Index, Owner = EXPOwner.Character.Account.GuildMember.Guild.GuildName });

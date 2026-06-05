@@ -343,12 +343,12 @@ namespace Zircon.Server.Models
                 {
                     if (Info.Delay >= 1000000)
                     {
-                        foreach (SConnection con in SEnvir.Connections)
+                        foreach (SConnection con in NetworkService.Connections)
                             con.ReceiveChat(string.Format("{0} 出现了.", mob.MonsterInfo.MonsterName), MessageType.System);
                     }
                     else
                     {
-                        foreach (SConnection con in SEnvir.Connections)
+                        foreach (SConnection con in NetworkService.Connections)
                             con.ReceiveChat(string.Format(con.Language.BossSpawn, CurrentMap.Info.Description), MessageType.System);
                     }
                 }

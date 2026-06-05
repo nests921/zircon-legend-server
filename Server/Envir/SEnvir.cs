@@ -6,7 +6,6 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Mail;
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -85,168 +84,6 @@ namespace Server.Envir
             return Config.武器最高精炼等级 - (Rarity.Elite - r) * Config.武器品质每低一档降低精炼上限;
         }
 
-        #region Network
-
-        public static Dictionary<string, DateTime> IPBlocks { get; } = new Dictionary<string, DateTime>();
-        public static Dictionary<string, int> IPCount = new Dictionary<string, int>();
-
-        public static List<SConnection> Connections = new List<SConnection>();
-        public static ConcurrentQueue<SConnection> NewConnections;
-
-        private static TcpListener _listener, _userCountListener;
-
-        private static void StartNetwork(bool log = true)
-        {
-            try
-            {
-                NewConnections = new ConcurrentQueue<SConnection>();
-
-                _listener = new TcpListener(IPAddress.Parse(Config.IPAddress), Config.Port);
-                _listener.Start();
-                _listener.BeginAcceptTcpClient(Connection, null);
-
-                _userCountListener = new TcpListener(IPAddress.Parse(Config.IPAddress), Config.UserCountPort);
-                _userCountListener.Start();
-                _userCountListener.BeginAcceptTcpClient(CountConnection, null);
-
-                NetworkStarted = true;
-                if (log) LogService.Log("网络已启动.");
-            }
-            catch (Exception ex)
-            {
-                Started = false;
-                LogService.Log(ex);
-            }
-        }
-        private static void StopNetwork(bool log = true)
-        {
-            TcpListener expiredListener = _listener;
-            TcpListener expiredUserListener = _userCountListener;
-
-            _listener = null;
-            _userCountListener = null;
-
-            Started = false;
-
-            expiredListener?.Stop();
-            expiredUserListener?.Stop();
-
-            NewConnections = null;
-
-            try
-            {
-                Packet p = new G.Disconnect { Reason = DisconnectReason.ServerClosing };
-                for (int i = Connections.Count - 1; i >= 0; i--)
-                    Connections[i].SendDisconnect(p);
-
-                Thread.Sleep(2000);
-            }
-            catch (Exception ex)
-            {
-                LogService.Log(ex);
-            }
-
-            if (log) LogService.Log("网络已停止.");
-        }
-
-        private static void Connection(IAsyncResult result)
-        {
-            try
-            {
-                if (_listener == null || !_listener.Server.IsBound) return;
-
-                TcpClient client = _listener.EndAcceptTcpClient(result);
-                string ipAddress;
-
-                NetworkStream stream = client.GetStream();
-                
-                if (stream.DataAvailable)
-                {
-                    StreamReader reader = new(stream);
-
-                    // 解析Proxy Protocol头
-                    string? line = reader.ReadLine();
-
-                    if (line != null && line.StartsWith("PROXY"))
-                    {
-                        string[] parts = line.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-                        if (parts.Length == 6 && parts[0] == "PROXY" && !string.IsNullOrEmpty(parts[2]))
-                            ipAddress = parts[2]; // 真实的客户端IP地址
-                        else
-                            ipAddress = client.Client.RemoteEndPoint.ToString().Split(':')[0];
-                    }
-                    else
-                        ipAddress = client.Client.RemoteEndPoint.ToString().Split(':')[0];
-                }
-                else
-                    ipAddress = client.Client.RemoteEndPoint.ToString().Split(':')[0];
-
-
-                DateTime banDate;
-                if (!IPBlocks.TryGetValue(ipAddress, out banDate) || banDate < Now)
-                {
-                    SConnection Connection = new SConnection(client, ipAddress);
-
-                    if (Connection.Connected)
-                        NewConnections.Enqueue(Connection);
-                }
-                else
-                    LogService.Log($"IP黑名单尝试连接：IP={ipAddress} 到期={banDate.ToLocalTime()}");
-            }
-            catch (Exception ex)
-            {
-                LogService.Log(ex);
-            }
-            finally
-            {
-                ContinueListen();
-            }
-        }
-
-        private static void ContinueListen()
-        {
-            while (NewConnections?.Count >= 15)
-                Thread.Sleep(1);
-
-            if (_listener != null && _listener.Server.IsBound)
-                _listener.BeginAcceptTcpClient(Connection, null);
-        }
-
-        private static void CountConnection(IAsyncResult result)
-        {
-            try
-            {
-                if (_userCountListener == null || !_userCountListener.Server.IsBound) return;
-
-                TcpClient client = _userCountListener.EndAcceptTcpClient(result);
-
-                byte[] data = Encoding.ASCII.GetBytes(string.Format("c;/Zircon/{0}/;", Connections.Count));
-
-                client.Client.BeginSend(data, 0, data.Length, SocketFlags.None, CountConnectionEnd, client);
-            }
-            catch {}
-            finally
-            {
-                if (_userCountListener != null && _userCountListener.Server.IsBound)
-                    _userCountListener.BeginAcceptTcpClient(CountConnection, null);
-            }
-        }
-        private static void CountConnectionEnd(IAsyncResult result)
-        {
-            try
-            {
-                TcpClient client = result.AsyncState as TcpClient;
-
-                if (client == null) return;
-
-                client.Client.EndSend(result);
-
-                client.Client.Dispose();
-            }
-            catch {}
-        }
-
-        #endregion
 
         #region WebServer
         private static HttpListener WebListener { get; set; }
@@ -552,7 +389,6 @@ namespace Server.Envir
         #endregion
 
         public static bool Started { get; set; }
-        public static bool NetworkStarted { get; set; }
         public static bool WebServerStarted { get; set; }
         public static bool Saving { get; private set; }
         public static Thread EnvirThread { get; private set; }
@@ -561,9 +397,6 @@ namespace Server.Envir
 
         public static int ProcessObjectCount, LoopCount;
 
-        public static long DBytesSent, DBytesReceived;
-        public static long TotalBytesSent, TotalBytesReceived;
-        public static long DownloadSpeed, UploadSpeed;
         public static int EMailsSent;
 
         public static bool ServerBuffChanged;
@@ -1374,10 +1207,10 @@ namespace Server.Envir
             DateTime DBTime = Now + Config.DBSaveDelay;
 
             StartEnvir();
-            StartNetwork();
+            NetworkService.Start();
             StartWebServer();
 
-            Started = NetworkStarted;
+            Started = NetworkService.NetworkStarted;
             
             int count = 0, loopCount = 0;
             DateTime nextCount = Now.AddSeconds(1), UserCountTime = Now.AddMinutes(5), saveTime;
@@ -1416,24 +1249,24 @@ namespace Server.Envir
                 try
                 {
                     SConnection connection;
-                    while (!NewConnections.IsEmpty)
+                    while (!NetworkService.NewConnections.IsEmpty)
                     {
-                        if (!NewConnections.TryDequeue(out connection)) break;
+                        if (!NetworkService.NewConnections.TryDequeue(out connection)) break;
                         int ipCount;
-                        IPCount.TryGetValue(connection.IPAddress, out ipCount);
-                        IPCount[connection.IPAddress] = ipCount + 1;
+                        NetworkService.IPCount.TryGetValue(connection.IPAddress, out ipCount);
+                        NetworkService.IPCount[connection.IPAddress] = ipCount + 1;
 
-                        Connections.Add(connection);
+                        NetworkService.Connections.Add(connection);
                     }
 
                     long bytesSent = 0;
                     long bytesReceived = 0;
 
-                    for (int i = Connections.Count - 1; i >= 0; i--)
+                    for (int i = NetworkService.Connections.Count - 1; i >= 0; i--)
                     {
-                        if (i >= Connections.Count) break;
+                        if (i >= NetworkService.Connections.Count) break;
 
-                        connection = Connections[i];
+                        connection = NetworkService.Connections[i];
 
                         try{ connection.Process(); }
                         catch(Exception ex) { LogService.Log(ex); }
@@ -1451,8 +1284,8 @@ namespace Server.Envir
                         catch(Exception ex) { LogService.Log(ex); }
                     }
 
-                    TotalBytesSent = DBytesSent + bytesSent;
-                    TotalBytesReceived = DBytesReceived + bytesReceived;
+                    NetworkService.TotalBytesSent = NetworkService.DBytesSent + bytesSent;
+                    NetworkService.TotalBytesReceived = NetworkService.DBytesReceived + bytesReceived;
 
                     if (ServerBuffChanged)
                     {
@@ -1521,11 +1354,11 @@ namespace Server.Envir
                         loopCount = 0;
                         conDelay = 0;
 
-                        DownloadSpeed = TotalBytesReceived - previousTotalReceived;
-                        UploadSpeed = TotalBytesSent - previousTotalSent;
+                        NetworkService.DownloadSpeed = NetworkService.TotalBytesReceived - previousTotalReceived;
+                        NetworkService.UploadSpeed = NetworkService.TotalBytesSent - previousTotalSent;
 
-                        previousTotalReceived = TotalBytesReceived;
-                        previousTotalSent = TotalBytesSent;
+                        previousTotalReceived = NetworkService.TotalBytesReceived;
+                        previousTotalSent = NetworkService.TotalBytesSent;
 
                         if (Now >= UserCountTime)
                         {
@@ -1541,12 +1374,12 @@ namespace Server.Envir
                                     a.Add(player.Character.Account.LastSum, 0);
                             }
 
-                            foreach (SConnection conn in Connections)
+                            foreach (SConnection conn in NetworkService.Connections)
                             {
                                 if (conn == null || !conn.Connected || conn.Disconnecting) continue;
 
                                 if ((conn.Account?.Identify ?? AccountIdentity.Normal) != AccountIdentity.Normal)
-                                    conn.ReceiveChat(string.Format(conn.Language.OnlineCount, Players.Count, Connections.Count(x => x.Stage == GameStage.Observer), a.Count), MessageType.Hint);
+                                    conn.ReceiveChat(string.Format(conn.Language.OnlineCount, Players.Count, NetworkService.Connections.Count(x => x.Stage == GameStage.Observer), a.Count), MessageType.Hint);
 
                                 switch (conn.Stage)
                                 {
@@ -1662,8 +1495,8 @@ namespace Server.Envir
                     File.AppendAllText(@".\Errors.txt", ex.StackTrace + Environment.NewLine);
 
                     Packet p = new G.Disconnect { Reason = DisconnectReason.Crashed };
-                    for (int i = Connections.Count - 1; i >= 0; i--)
-                        Connections[i].SendDisconnect(p);
+                    for (int i = NetworkService.Connections.Count - 1; i >= 0; i--)
+                        NetworkService.Connections[i].SendDisconnect(p);
 
                     Thread.Sleep(3000);
                     break;
@@ -1671,7 +1504,7 @@ namespace Server.Envir
             }
 
             StopWebServer();
-            StopNetwork();
+            NetworkService.Stop();
 
             while (Saving) Thread.Sleep(1);
             if (Session != null)
@@ -3309,7 +3142,7 @@ namespace Server.Envir
             if (!admin)
             {
                 //普通用户在连接数满员或者系统配置了禁止登录时会被拒绝登录
-                if (account.Identify <= AccountIdentity.Normal && (!Config.AllowLogin || Connections.Count > Config.ConnectionLimit))
+                if (account.Identify <= AccountIdentity.Normal && (!Config.AllowLogin || NetworkService.Connections.Count > Config.ConnectionLimit))
                 {
                     con.Enqueue(new S.LoginSimple { Result = 0 });
                     return;
@@ -3377,20 +3210,20 @@ namespace Server.Envir
                     else if (account.WrongPasswordCount >= 10 && account.Identify > AccountIdentity.Normal)
                     {
                         AddBlock(p.CheckSum, Now.AddDays(30), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
-                        IPBlocks[con.IPAddress] = Now.AddDays(3);
+                        NetworkService.IPBlocks[con.IPAddress] = Now.AddDays(3);
                         con.Enqueue(new S.LoginSimple { Result = LoginResult.Banned, Message = account.BanReason, Duration = TimeSpan.FromDays(30) });
                     }
                     else if (account.WrongPasswordCount >= 8 && account.Identify > AccountIdentity.Normal)
                     {
                         AddBlock(p.CheckSum, Now.AddDays(7), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
-                        IPBlocks[con.IPAddress] = Now.AddDays(1);
+                        NetworkService.IPBlocks[con.IPAddress] = Now.AddDays(1);
 
                         con.Enqueue(new S.LoginSimple { Result = LoginResult.Banned, Message = account.BanReason, Duration = TimeSpan.FromDays(7) });
                     }
                     else if (account.WrongPasswordCount >= 5 && account.Identify > AccountIdentity.Normal)
                     {
                         AddBlock(p.CheckSum, Now.AddDays(1), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
-                        IPBlocks[con.IPAddress] = Now.AddDays(1);
+                        NetworkService.IPBlocks[con.IPAddress] = Now.AddDays(1);
                         con.Enqueue(new S.LoginSimple { Result = LoginResult.Banned, Message = account.BanReason, Duration = TimeSpan.FromDays(1) });
                     }
 
@@ -3510,7 +3343,7 @@ namespace Server.Envir
 
             if (!admin)
             {
-                if (account.Identify <= AccountIdentity.Normal && (!Config.AllowLogin || Connections.Count > Config.ConnectionLimit))
+                if (account.Identify <= AccountIdentity.Normal && (!Config.AllowLogin || NetworkService.Connections.Count > Config.ConnectionLimit))
                 {
                     con.Enqueue(new S.Login { Result = 0 });
                     return;
@@ -3574,21 +3407,21 @@ namespace Server.Envir
                     else if (account.WrongPasswordCount >= 10 && account.Identify > AccountIdentity.Normal)
                     {
                         AddBlock(p.CheckSum, Now.AddDays(30), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
-                        IPBlocks[con.IPAddress] = Now.AddDays(3);
+                        NetworkService.IPBlocks[con.IPAddress] = Now.AddDays(3);
 
                         con.Enqueue(new S.Login { Result = LoginResult.Banned, Message = account.BanReason, Duration = TimeSpan.FromDays(30) });
                     }
                     else if (account.WrongPasswordCount >= 8 && account.Identify > AccountIdentity.Normal)
                     {
                         AddBlock(p.CheckSum, Now.AddDays(7), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
-                        IPBlocks[con.IPAddress] = Now.AddDays(1);
+                        NetworkService.IPBlocks[con.IPAddress] = Now.AddDays(1);
 
                         con.Enqueue(new S.Login { Result = LoginResult.Banned, Message = account.BanReason, Duration = TimeSpan.FromDays(7) });
                     }
                     else if (account.WrongPasswordCount >= 5 && account.Identify > AccountIdentity.Normal)
                     {
                         AddBlock(p.CheckSum, Now.AddDays(1), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
-                        IPBlocks[con.IPAddress] = Now.AddDays(1);
+                        NetworkService.IPBlocks[con.IPAddress] = Now.AddDays(1);
 
                         con.Enqueue(new S.Login { Result = LoginResult.Banned, Message = account.BanReason, Duration = TimeSpan.FromDays(1) });
                     }

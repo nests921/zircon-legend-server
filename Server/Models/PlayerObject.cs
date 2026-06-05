@@ -1360,7 +1360,7 @@ namespace Zircon.Server.Models
                 text = string.Format("{0} 全服喊话: {1}", Name, text);
 
 
-                foreach (SConnection con in SEnvir.Connections)
+                foreach (SConnection con in NetworkService.Connections)
                 {
                     switch (con.Stage)
                     {
@@ -1434,7 +1434,7 @@ namespace Zircon.Server.Models
 
                 if (!GameMaster) return;
 
-                foreach (SConnection con in SEnvir.Connections)
+                foreach (SConnection con in NetworkService.Connections)
                 {
                     switch (con.Stage)
                     {
@@ -1790,7 +1790,7 @@ namespace Zircon.Server.Models
                     case "CLEARIPBLOCKS":
                         if (Character.Account.Identify < AccountIdentity.Admin) return;
 
-                        SEnvir.IPBlocks.Clear();
+                        NetworkService.IPBlocks.Clear();
                         break;
                     case "REBOOT":
                         if (Character.Account.Identify < AccountIdentity.Admin) return;
@@ -2015,7 +2015,7 @@ namespace Zircon.Server.Models
 
                             ownerGuild.Castle = null;
 
-                            foreach (SConnection con in SEnvir.Connections)
+                            foreach (SConnection con in NetworkService.Connections)
                             {
                                 switch (con.Stage)
                                 {
@@ -2037,7 +2037,7 @@ namespace Zircon.Server.Models
 
                         Character.Account.GuildMember.Guild.Castle = castle;
 
-                        foreach (SConnection con in SEnvir.Connections)
+                        foreach (SConnection con in NetworkService.Connections)
                         {
                             switch (con.Stage)
                             {
@@ -2399,7 +2399,7 @@ namespace Zircon.Server.Models
             if (parts.Length < 5) return;
 
             PlayerObject? player = null;
-            foreach(var con in SEnvir.Connections)
+            foreach(var con in NetworkService.Connections)
             {
                 if (con.Account?.EMailAddress != parts[1]) continue;
                 if (con.Player?.Name != parts[2]) continue;
@@ -2654,7 +2654,7 @@ namespace Zircon.Server.Models
             Connection.ReceiveChat($"共清理攻城怪物 {list.Count} 只", MessageType.System);
             list.Clear();
 
-            foreach (var con in SEnvir.Connections)
+            foreach (var con in NetworkService.Connections)
                 con.ReceiveChat($"在各位英雄的英勇奋战下，成功击退了魔物大军，守护了【{CurrentMap.Info.Description}】！", MessageType.System);
         }
         private void BeginMonsterSiege()
@@ -2667,7 +2667,7 @@ namespace Zircon.Server.Models
 
             SEnvir.MonsterSieging = true;
             CurrentMap.ClearGuards();
-            foreach (var con in SEnvir.Connections)
+            foreach (var con in NetworkService.Connections)
                 con.ReceiveChat($"魔物大军兵临城下，勇士们速来【{CurrentMap.Info.Description}】集结，守护家园！", MessageType.System);
         }
         private void ChangeStat(MonsterInfo mon, Stat stat, int amount)
@@ -2871,11 +2871,11 @@ namespace Zircon.Server.Models
             int total = 0;
             int index = 0;
 
-            foreach (var conn in SEnvir.Connections)
+            foreach (var conn in NetworkService.Connections)
                 if (conn.Player != null) total++;
 
 
-            foreach (var conn in SEnvir.Connections)
+            foreach (var conn in NetworkService.Connections)
             {
                 if (conn.Player == null || conn.Account == null || conn.Account.Identify > Character.Account.Identify) continue;
 
@@ -2937,7 +2937,7 @@ namespace Zircon.Server.Models
             if (parts.Length < 2)
             {
                 Dictionary<string, List<string>> dict = new();
-                foreach(var con in SEnvir.Connections)
+                foreach(var con in NetworkService.Connections)
                 {
                     if (con.Account == null || con.Player?.Character == null || con.Account.Identify > Character.Account.Identify) continue;
 
@@ -2972,7 +2972,7 @@ namespace Zircon.Server.Models
                 return;
             }
 
-            foreach (var conn in SEnvir.Connections)
+            foreach (var conn in NetworkService.Connections)
             {
                 if (conn?.Player?.Character?.Account?.LastSum == player.Character.Account.LastSum
                     && conn != Connection)
@@ -3150,7 +3150,7 @@ namespace Zircon.Server.Models
                 
             Connection.ReceiveChat(string.Format(Connection.Language.OnlineCount
                 , SEnvir.Players.Count(x => x.Character.Account.EMailAddress != SEnvir.SuperAdmin)
-                , SEnvir.Connections.Count(x => x.Stage == GameStage.Observer)
+                , NetworkService.Connections.Count(x => x.Stage == GameStage.Observer)
                 , a.Count), MessageType.Hint);
 
             a.Clear();
@@ -3525,7 +3525,7 @@ namespace Zircon.Server.Models
 
                 text = string.Format("(!@){0}: {1}", con.Account.LastCharacter.CharacterName, text.Remove(0, 2));
 
-                foreach (SConnection target in SEnvir.Connections)
+                foreach (SConnection target in NetworkService.Connections)
                 {
                     switch (target.Stage)
                     {
@@ -3545,7 +3545,7 @@ namespace Zircon.Server.Models
 
                 text = string.Format("{0}: {1}", con.Account.LastCharacter.CharacterName, text.Remove(0, 2));
 
-                foreach (SConnection target in SEnvir.Connections)
+                foreach (SConnection target in NetworkService.Connections)
                 {
                     switch (target.Stage)
                     {
@@ -7589,7 +7589,7 @@ namespace Zircon.Server.Models
                                         LogService.Log($"{Character.CharacterName} 在 {CurrentMap.Info.Description} 使用 {item.Info.ItemName}， 召唤来了【{boss.MonsterName}】");
 
 
-                                        foreach (SConnection con in SEnvir.Connections)
+                                        foreach (SConnection con in NetworkService.Connections)
                                         {
                                             switch (con.Stage)
                                             {

@@ -27,7 +27,7 @@ namespace Zircon.Server.Models
 
         public void StartWar()
         {
-            foreach (SConnection con in SEnvir.Connections)
+            foreach (SConnection con in NetworkService.Connections)
                 con.ReceiveChat(string.Format(con.Language.ConquestStarted, Castle.Name), MessageType.System);
             
 
@@ -64,7 +64,7 @@ namespace Zircon.Server.Models
         
         public void EndWar()
         {
-            foreach (SConnection con in SEnvir.Connections)
+            foreach (SConnection con in NetworkService.Connections)
                 con.ReceiveChat(string.Format(con.Language.ConquestFinished, Castle.Name), MessageType.System);
 
             Ended = true;
@@ -92,7 +92,7 @@ namespace Zircon.Server.Models
 
             if (ownerGuild != null)
             {
-                foreach (SConnection con in SEnvir.Connections)
+                foreach (SConnection con in NetworkService.Connections)
                     con.ReceiveChat(string.Format(con.Language.ConquestOwner, ownerGuild.GuildName, Castle.Name), MessageType.System);
 
                 UserConquest conquest = SEnvir.UserConquestList.Binding.FirstOrDefault(x => x.Castle == Castle && x.Castle == ownerGuild.Castle);
