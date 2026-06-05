@@ -99,9 +99,9 @@ Task.Run(() =>
     stop = true;
 });
 
-SEnvir.LoadBlock();
-SEnvir.LoadClientHash();
-var log = SEnvir.LoadRebirthInfo();
+BlockService.LoadBlock();
+ClientUpgradeService.LoadClientHash();
+var log = RebirthService.LoadRebirthInfo();
 if (!string.IsNullOrEmpty(log)) LogService.Log(log);
 
 // Start WebAPI server (must be before StartServer because EnvirLoop blocks)

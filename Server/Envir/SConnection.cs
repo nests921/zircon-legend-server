@@ -304,7 +304,7 @@ namespace Server.Envir
                 ClientFileHash = new List<ClientUpgradeItem>(),
             };
 
-            foreach (var pair in SEnvir.ClientFileHash)
+            foreach (var pair in ClientUpgradeService.ClientFileHash)
             {
                 packet.ClientFileHash.Add(pair.Value);
             }
@@ -354,7 +354,7 @@ namespace Server.Envir
         {
             if (Upgrading) return;
 
-            if (SEnvir.ClientFileHash.Count <= 0)
+            if (ClientUpgradeService.ClientFileHash.Count <= 0)
             {
                 Enqueue(new S.UpgradeClient()
                 {
@@ -377,7 +377,7 @@ namespace Server.Envir
                 return;
             }
 
-            if (!SEnvir.ClientFileHash.TryGetValue(p.FileKey, out var _))
+            if (!ClientUpgradeService.ClientFileHash.TryGetValue(p.FileKey, out var _))
             {
                 LogService.Log($"更新清单中没有找到请求的文件：{p.FileKey}");
 

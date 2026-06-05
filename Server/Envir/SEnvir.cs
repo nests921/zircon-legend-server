@@ -33,35 +33,7 @@ namespace Server.Envir
     {
         public const string SuperAdmin = "raphael@gm.gm";
 
-        public static TagRebirthInfo[] s_RebirthInfoList =
-        [
-            new ("", Color.White),
-            new ("①", Color.DeepPink),
-            new ("②", Color.DeepPink),
-            new ("③", Color.DeepPink),
-            new ("④", Color.DeepPink),
-            new ("⑤", Color.DeepPink),
-            new ("⑥", Color.DeepPink),
-            new ("⑦", Color.DeepPink),
-
-        ];
-
-        private static DateTime AutoClearUserDatasTime = DateTime.MinValue;
-
         public static int BigBossCriticalChance { get; set; } = 5;
-
-        public struct TagRebirthInfo(string mark, Color color)
-        {
-            public string Mark = mark;
-            public Color NameColor = color;
-        }
-        private struct TagBlockInfo()
-        {
-            public DateTime BlockTime = DateTime.MinValue;
-            public string Season = "";
-        }
-
-        private static readonly Dictionary<string, TagBlockInfo> dictDeviceBlock = new Dictionary<string, TagBlockInfo>();
         #region Synchronization
 
         private static readonly SynchronizationContext Context = SynchronizationContext.Current;
@@ -74,8 +46,6 @@ namespace Server.Envir
             Context.Post(method, null);
         }
 
-        public static bool SupportClientUpgrade { get => ClientFileHash.Count > 0; }
-        public static Dictionary<string, ClientUpgradeItem> ClientFileHash { get; } = new Dictionary<string, ClientUpgradeItem>();
         #endregion
 
 
@@ -85,429 +55,86 @@ namespace Server.Envir
         }
 
 
-        #region WebServer
-        private static HttpListener WebListener { get; set; }
-        private const string ActivationCommand = "Activation", ResetCommand = "Reset", DeleteCommand = "Delete";
-        private const string ActivationKey = "ActivationKey", ResetKey = "ResetKey", DeleteKey = "DeleteKey";
-
-        private const string Completed = "Completed";
-        private const string Currency = "GBP";
-
-        private static Dictionary<decimal, int> GoldTable = new Dictionary<decimal, int>
-        {
-            {5M, 500},
-            {10M, 1030},
-            {15M, 1590},
-            {20M, 2180},
-            {30M, 3360},
-            {50M, 5750},
-            {100M, 12000},
-        };
-
-        public const string VerifiedPath = @".\Database\Store\Verified\",
-            InvalidPath = @".\Database\Store\Invalid\",
-            CompletePath = @".\Database\Store\Complete\";
-
-        private static HttpListener BuyListener, IPNListener;
-        public static ConcurrentQueue<IPNMessage> Messages = new ConcurrentQueue<IPNMessage>();
-        public static List<IPNMessage> PaymentList = new List<IPNMessage>(), HandledPayments = new List<IPNMessage>();
-
-        public static void StartWebServer(bool log = true)
-        {
-            try
-            {
-                WebCommandQueue = new ConcurrentQueue<WebCommand>();
-
-                WebListener = new HttpListener();
-                WebListener.Prefixes.Add(Config.WebPrefix);
-
-                WebListener.Start();
-                WebListener.BeginGetContext(WebConnection, null);
-
-                BuyListener = new HttpListener();
-                BuyListener.Prefixes.Add(Config.BuyPrefix);
-
-                IPNListener = new HttpListener();
-                IPNListener.Prefixes.Add(Config.IPNPrefix);
-
-                BuyListener.Start();
-                BuyListener.BeginGetContext(BuyConnection, null);
-
-                IPNListener.Start();
-                IPNListener.BeginGetContext(IPNConnection, null);
-
-
-
-                WebServerStarted = true;
-
-                if (log) LogService.Log("Web 服务已启动.");
-            }
-            catch (Exception ex)
-            {
-                WebServerStarted = false;
-                LogService.Log(ex);
-
-                if (WebListener != null && WebListener.IsListening)
-                    WebListener.Stop();
-                WebListener = null;
-
-                if (BuyListener != null && BuyListener.IsListening)
-                    BuyListener.Stop();
-                BuyListener = null;
-
-                if (IPNListener != null && IPNListener.IsListening)
-                    IPNListener.Stop();
-                IPNListener = null;
-            }
-        }
-        public static void StopWebServer(bool log = true)
-        {
-            HttpListener expiredWebListener = WebListener;
-            WebListener?.Stop();
-            WebListener = null;
-
-            HttpListener expiredBuyListener = BuyListener;
-            expiredBuyListener?.Stop();
-            BuyListener = null;
-            HttpListener expiredIPNListener = IPNListener;
-            expiredIPNListener?.Stop();
-            IPNListener = null;
-            
-
-            WebServerStarted = false;
-            expiredWebListener.Stop();
-            expiredBuyListener.Stop();
-            expiredIPNListener.Stop();
-
-            if (log) LogService.Log("Web 服务已停止.");            
-        }
-
-        private static void WebConnection(IAsyncResult result)
-        {
-            try
-            {
-                HttpListenerContext context = WebListener?.EndGetContext(result);
-
-                string command = context?.Request?.QueryString["Type"];
-
-                switch (command)
-                {
-                    case ActivationCommand:
-                        Activation(context);
-                        break;
-                    case ResetCommand:
-                        ResetPassword(context);
-                        break;
-                    case DeleteCommand:
-                        DeleteAccount(context);
-                        break;
-                }
-            }
-            catch { }
-            finally
-            {
-                if (WebListener != null && WebListener.IsListening)
-                    WebListener.BeginGetContext(WebConnection, null);
-            }
-        }
-        private static void Activation(HttpListenerContext context)
-        {
-            string key = context.Request.QueryString[ActivationKey];
-
-            if (string.IsNullOrEmpty(key)) return;
-
-            AccountInfo account = null;
-            for (int i = 0; i < AccountInfoList.Count; i++)
-            {
-                AccountInfo temp = AccountInfoList[i]; //Different Threads, Caution must be taken to prevent errors
-                if (string.Compare(temp.ActivationKey, key, StringComparison.Ordinal) != 0) continue;
-
-                account = temp;
-                break;
-            }
-
-            if (Config.AllowWebActivation && account != null)
-            {
-                WebCommandQueue.Enqueue(new WebCommand(CommandType.Activation, account));
-                context.Response.Redirect(Config.ActivationSuccessLink);
-            }
-            else
-                context.Response.Redirect(Config.ActivationFailLink);
-
-            context.Response.Close();
-        }
-        private static void ResetPassword(HttpListenerContext context)
-        {
-            string key = context.Request.QueryString[ResetKey];
-
-            if (string.IsNullOrEmpty(key)) return;
-
-            AccountInfo account = null;
-            for (int i = 0; i < AccountInfoList.Count; i++)
-            {
-                AccountInfo temp = AccountInfoList[i]; //Different Threads, Caution must be taken to prevent errors
-                if (string.Compare(temp.ResetKey, key, StringComparison.Ordinal) != 0) continue;
-
-                account = temp;
-                break;
-            }
-
-            if (Config.AllowWebResetPassword && account != null && account.ResetTime.AddMinutes(25) > Now)
-            {
-                WebCommandQueue.Enqueue(new WebCommand(CommandType.PasswordReset, account));
-                context.Response.Redirect(Config.ResetSuccessLink);
-            }
-            else
-                context.Response.Redirect(Config.ResetFailLink);
-
-            context.Response.Close();
-        }
-        private static void DeleteAccount(HttpListenerContext context)
-        {
-            string key = context.Request.QueryString[DeleteKey];
-
-            AccountInfo account = null;
-            for (int i = 0; i < AccountInfoList.Count; i++)
-            {
-                AccountInfo temp = AccountInfoList[i]; //Different Threads, Caution must be taken to prevent errors
-                if (string.Compare(temp.ActivationKey, key, StringComparison.Ordinal) != 0) continue;
-
-                account = temp;
-                break;
-            }
-
-            if (Config.AllowDeleteAccount && account != null)
-            {
-                WebCommandQueue.Enqueue(new WebCommand(CommandType.AccountDelete, account));
-                context.Response.Redirect(Config.DeleteSuccessLink);
-            }
-            else
-                context.Response.Redirect(Config.DeleteFailLink);
-
-            context.Response.Close();
-        }
-
-        private static void BuyConnection(IAsyncResult result)
-        {
-            try
-            {
-                //HttpListenerContext context = BuyListener?.EndGetContext(result);
-
-                //string characterName = context?.Request?.QueryString["Character"];
-
-                //CharacterInfo character = null;
-                //for (int i = 0; i < CharacterInfoList.Count; i++)
-                //{
-                //    if (string.Compare(CharacterInfoList[i].CharacterName, characterName, StringComparison.OrdinalIgnoreCase) != 0) continue;
-
-                //    character = CharacterInfoList[i];
-                //    break;
-                //}
-
-                //if (character?.Account?.Key != context?.Request?.QueryString["Key"])
-                //    character = null;
-
-                //string response = character == null ? Properties.Resources.CharacterNotFound : Properties.Resources.BuyGameGold.Replace("$CHARACTERNAME$", character.CharacterName);
-
-                //if (context != null && context.Response != null)
-                //using (StreamWriter writer = new StreamWriter(context.Response.OutputStream, context.Request.ContentEncoding))
-                //    writer.Write(response);
-            }
-            catch { }
-            finally
-            {
-                if (BuyListener != null && BuyListener.IsListening) //IsBound ?
-                    BuyListener.BeginGetContext(BuyConnection, null);
-            }
-
-        }
-        private static void IPNConnection(IAsyncResult result)
-        {
-            const string LiveURL = @"https://ipnpb.paypal.com/cgi-bin/webscr";
-
-            const string verified = "VERIFIED";
-
-            try
-            {
-                if (IPNListener == null || !IPNListener.IsListening) return;
-
-                HttpListenerContext context = IPNListener.EndGetContext(result);
-
-                string rawMessage;
-                using (StreamReader readStream = new StreamReader(context.Request.InputStream, Encoding.UTF8))
-                    rawMessage = readStream.ReadToEnd();
-
-
-                Task.Run(() =>
-                {
-                    string data = "cmd=_notify-validate&" + rawMessage;
-
-                    HttpWebRequest wRequest = (HttpWebRequest)WebRequest.Create(LiveURL);
-
-                    wRequest.Method = "POST";
-                    wRequest.ContentType = "application/x-www-form-urlencoded";
-                    wRequest.ContentLength = data.Length;
-
-                    using (StreamWriter writer = new StreamWriter(wRequest.GetRequestStream(), Encoding.ASCII))
-                        writer.Write(data);
-
-                    using (StreamReader reader = new StreamReader(wRequest.GetResponse().GetResponseStream()))
-                    {
-                        IPNMessage message = new IPNMessage { Message = rawMessage, Verified = reader.ReadToEnd() == verified };
-
-
-                        if (!Directory.Exists(VerifiedPath))
-                            Directory.CreateDirectory(VerifiedPath);
-
-                        if (!Directory.Exists(InvalidPath))
-                            Directory.CreateDirectory(InvalidPath);
-
-                        string path = (message.Verified ? VerifiedPath : InvalidPath) + Path.GetRandomFileName();
-
-                        File.WriteAllText(path, message.Message);
-
-                        message.FileName = path;
-
-
-                        Messages.Enqueue(message);
-                    }
-                });
-
-                context.Response.StatusCode = (int)HttpStatusCode.OK;
-                context.Response.Close();
-            }
-            catch (Exception ex)
-            {
-                LogService.Log(ex);
-            }
-            finally
-            {
-                if (IPNListener != null && IPNListener.IsListening) //IsBound ?
-                    IPNListener.BeginGetContext(IPNConnection, null);
-            }
-        }
-        #endregion
-
         public static bool Started { get; set; }
-        public static bool WebServerStarted { get; set; }
-        public static bool Saving { get; private set; }
         public static Thread EnvirThread { get; private set; }
 
         public static DateTime Now, StartTime, LastWarTime;
 
         public static int ProcessObjectCount, LoopCount;
 
-        public static int EMailsSent;
-
         public static bool ServerBuffChanged;
 
-        public static byte[]? DbSystemFile { get; private set; } = null;
-        public static string DbSystemFileHash { get; private set; } = string.Empty;
+        #region Database Proxy Properties
 
-        public static DBCollection<AutoFightConfig> AutoFightConfList { get; set; }
+        public static bool Saving => DatabaseService.Saving;
+        public static int EMailsSent { get => DatabaseService.EMailsSent; set => DatabaseService.EMailsSent = value; }
+        public static byte[]? DbSystemFile => DatabaseService.DbSystemFile;
+        public static string DbSystemFileHash => DatabaseService.DbSystemFileHash;
 
-        #region Database
+        public static DBCollection<AutoFightConfig> AutoFightConfList { get => DatabaseService.AutoFightConfList; set => DatabaseService.AutoFightConfList = value; }
+        public static DBCollection<MapInfo> MapInfoList { get => DatabaseService.MapInfoList; set => DatabaseService.MapInfoList = value; }
+        public static DBCollection<SafeZoneInfo> SafeZoneInfoList { get => DatabaseService.SafeZoneInfoList; set => DatabaseService.SafeZoneInfoList = value; }
+        public static DBCollection<ItemInfo> ItemInfoList { get => DatabaseService.ItemInfoList; set => DatabaseService.ItemInfoList = value; }
+        public static DBCollection<RespawnInfo> RespawnInfoList { get => DatabaseService.RespawnInfoList; set => DatabaseService.RespawnInfoList = value; }
+        public static DBCollection<MagicInfo> MagicInfoList { get => DatabaseService.MagicInfoList; set => DatabaseService.MagicInfoList = value; }
+        public static DBCollection<AccountInfo> AccountInfoList { get => DatabaseService.AccountInfoList; set => DatabaseService.AccountInfoList = value; }
+        public static DBCollection<CharacterInfo> CharacterInfoList { get => DatabaseService.CharacterInfoList; set => DatabaseService.CharacterInfoList = value; }
+        public static DBCollection<CharacterBeltLink> BeltLinkList { get => DatabaseService.BeltLinkList; set => DatabaseService.BeltLinkList = value; }
+        public static DBCollection<AutoPotionLink> AutoPotionLinkList { get => DatabaseService.AutoPotionLinkList; set => DatabaseService.AutoPotionLinkList = value; }
+        public static DBCollection<UserItem> UserItemList { get => DatabaseService.UserItemList; set => DatabaseService.UserItemList = value; }
+        public static DBCollection<RefineInfo> RefineInfoList { get => DatabaseService.RefineInfoList; set => DatabaseService.RefineInfoList = value; }
+        public static DBCollection<UserItemStat> UserItemStatsList { get => DatabaseService.UserItemStatsList; set => DatabaseService.UserItemStatsList = value; }
+        public static DBCollection<UserMagic> UserMagicList { get => DatabaseService.UserMagicList; set => DatabaseService.UserMagicList = value; }
+        public static DBCollection<BuffInfo> BuffInfoList { get => DatabaseService.BuffInfoList; set => DatabaseService.BuffInfoList = value; }
+        public static DBCollection<MonsterInfo> MonsterInfoList { get => DatabaseService.MonsterInfoList; set => DatabaseService.MonsterInfoList = value; }
+        public static DBCollection<SetInfo> SetInfoList { get => DatabaseService.SetInfoList; set => DatabaseService.SetInfoList = value; }
+        public static DBCollection<AuctionInfo> AuctionInfoList { get => DatabaseService.AuctionInfoList; set => DatabaseService.AuctionInfoList = value; }
+        public static DBCollection<MailInfo> MailInfoList { get => DatabaseService.MailInfoList; set => DatabaseService.MailInfoList = value; }
+        public static DBCollection<AuctionHistoryInfo> AuctionHistoryInfoList { get => DatabaseService.AuctionHistoryInfoList; set => DatabaseService.AuctionHistoryInfoList = value; }
+        public static DBCollection<UserDrop> UserDropList { get => DatabaseService.UserDropList; set => DatabaseService.UserDropList = value; }
+        public static DBCollection<StoreInfo> StoreInfoList { get => DatabaseService.StoreInfoList; set => DatabaseService.StoreInfoList = value; }
+        public static DBCollection<BaseStat> BaseStatList { get => DatabaseService.BaseStatList; set => DatabaseService.BaseStatList = value; }
+        public static DBCollection<MovementInfo> MovementInfoList { get => DatabaseService.MovementInfoList; set => DatabaseService.MovementInfoList = value; }
+        public static DBCollection<NPCInfo> NPCInfoList { get => DatabaseService.NPCInfoList; set => DatabaseService.NPCInfoList = value; }
+        public static DBCollection<MapRegion> MapRegionList { get => DatabaseService.MapRegionList; set => DatabaseService.MapRegionList = value; }
+        public static DBCollection<GuildInfo> GuildInfoList { get => DatabaseService.GuildInfoList; set => DatabaseService.GuildInfoList = value; }
+        public static DBCollection<GuildMemberInfo> GuildMemberInfoList { get => DatabaseService.GuildMemberInfoList; set => DatabaseService.GuildMemberInfoList = value; }
+        public static DBCollection<UserQuest> UserQuestList { get => DatabaseService.UserQuestList; set => DatabaseService.UserQuestList = value; }
+        public static DBCollection<UserQuestTask> UserQuestTaskList { get => DatabaseService.UserQuestTaskList; set => DatabaseService.UserQuestTaskList = value; }
+        public static DBCollection<CompanionInfo> CompanionInfoList { get => DatabaseService.CompanionInfoList; set => DatabaseService.CompanionInfoList = value; }
+        public static DBCollection<CompanionLevelInfo> CompanionLevelInfoList { get => DatabaseService.CompanionLevelInfoList; set => DatabaseService.CompanionLevelInfoList = value; }
+        public static DBCollection<UserCompanion> UserCompanionList { get => DatabaseService.UserCompanionList; set => DatabaseService.UserCompanionList = value; }
+        public static DBCollection<UserCompanionUnlock> UserCompanionUnlockList { get => DatabaseService.UserCompanionUnlockList; set => DatabaseService.UserCompanionUnlockList = value; }
+        public static DBCollection<CompanionSkillInfo> CompanionSkillInfoList { get => DatabaseService.CompanionSkillInfoList; set => DatabaseService.CompanionSkillInfoList = value; }
+        public static DBCollection<BlockInfo> BlockInfoList { get => DatabaseService.BlockInfoList; set => DatabaseService.BlockInfoList = value; }
+        public static DBCollection<CastleInfo> CastleInfoList { get => DatabaseService.CastleInfoList; set => DatabaseService.CastleInfoList = value; }
+        public static DBCollection<UserConquest> UserConquestList { get => DatabaseService.UserConquestList; set => DatabaseService.UserConquestList = value; }
+        public static DBCollection<GameGoldPayment> GameGoldPaymentList { get => DatabaseService.GameGoldPaymentList; set => DatabaseService.GameGoldPaymentList = value; }
+        public static DBCollection<GameStoreSale> GameStoreSaleList { get => DatabaseService.GameStoreSaleList; set => DatabaseService.GameStoreSaleList = value; }
+        public static DBCollection<GuildWarInfo> GuildWarInfoList { get => DatabaseService.GuildWarInfoList; set => DatabaseService.GuildWarInfoList = value; }
+        public static DBCollection<UserConquestStats> UserConquestStatsList { get => DatabaseService.UserConquestStatsList; set => DatabaseService.UserConquestStatsList = value; }
+        public static DBCollection<UserFortuneInfo> UserFortuneInfoList { get => DatabaseService.UserFortuneInfoList; set => DatabaseService.UserFortuneInfoList = value; }
+        public static DBCollection<WeaponCraftStatInfo> WeaponCraftStatInfoList { get => DatabaseService.WeaponCraftStatInfoList; set => DatabaseService.WeaponCraftStatInfoList = value; }
+        public static DBCollection<MonsterInfoStat> MonsterStatList { get => DatabaseService.MonsterStatList; set => DatabaseService.MonsterStatList = value; }
 
-        private static Session Session;
+        public static ItemInfo GoldInfo { get => DatabaseService.GoldInfo; set => DatabaseService.GoldInfo = value; }
+        public static ItemInfo RefinementStoneInfo { get => DatabaseService.RefinementStoneInfo; set => DatabaseService.RefinementStoneInfo = value; }
+        public static ItemInfo FragmentInfo { get => DatabaseService.FragmentInfo; set => DatabaseService.FragmentInfo = value; }
+        public static ItemInfo Fragment2Info { get => DatabaseService.Fragment2Info; set => DatabaseService.Fragment2Info = value; }
+        public static ItemInfo Fragment3Info { get => DatabaseService.Fragment3Info; set => DatabaseService.Fragment3Info = value; }
+        public static ItemInfo FortuneCheckerInfo { get => DatabaseService.FortuneCheckerInfo; set => DatabaseService.FortuneCheckerInfo = value; }
+        public static ItemInfo ItemPartInfo { get => DatabaseService.ItemPartInfo; set => DatabaseService.ItemPartInfo = value; }
 
-        public static DBCollection<MapInfo> MapInfoList;
-        public static DBCollection<SafeZoneInfo> SafeZoneInfoList;
-        public static DBCollection<ItemInfo> ItemInfoList;
-        public static DBCollection<RespawnInfo> RespawnInfoList;
-        public static DBCollection<MagicInfo> MagicInfoList;
+        public static GuildInfo StarterGuild { get => DatabaseService.StarterGuild; set => DatabaseService.StarterGuild = value; }
+        public static MapRegion? LairMapRegion { get => DatabaseService.LairMapRegion; set => DatabaseService.LairMapRegion = value; }
+        public static MapRegion? MysteryShipMapRegion { get => DatabaseService.MysteryShipMapRegion; set => DatabaseService.MysteryShipMapRegion = value; }
+        public static List<MonsterInfo> BossList { get => DatabaseService.BossList; set => DatabaseService.BossList = value; }
+        public static List<string> WelcomeList { get => DatabaseService.WelcomeList; set => DatabaseService.WelcomeList = value; }
 
-        public static DBCollection<AccountInfo> AccountInfoList;
-        public static DBCollection<CharacterInfo> CharacterInfoList;
-        public static DBCollection<CharacterBeltLink> BeltLinkList;
-        public static DBCollection<AutoPotionLink> AutoPotionLinkList;
-        public static DBCollection<UserItem> UserItemList;
-        public static DBCollection<RefineInfo> RefineInfoList;
-        public static DBCollection<UserItemStat> UserItemStatsList;
-        public static DBCollection<UserMagic> UserMagicList;
-        public static DBCollection<BuffInfo> BuffInfoList;
-        public static DBCollection<MonsterInfo> MonsterInfoList;    
-        public static DBCollection<SetInfo> SetInfoList;
-        public static DBCollection<AuctionInfo> AuctionInfoList;
-        public static DBCollection<MailInfo> MailInfoList;
-        public static DBCollection<AuctionHistoryInfo> AuctionHistoryInfoList;
-        public static DBCollection<UserDrop> UserDropList;
-        public static DBCollection<StoreInfo> StoreInfoList;
-        public static DBCollection<BaseStat> BaseStatList;
-        public static DBCollection<MovementInfo> MovementInfoList;
-        public static DBCollection<NPCInfo> NPCInfoList;
-        public static DBCollection<MapRegion> MapRegionList;
-        public static DBCollection<GuildInfo> GuildInfoList;
-        public static DBCollection<GuildMemberInfo> GuildMemberInfoList;
-        public static DBCollection<UserQuest> UserQuestList;
-        public static DBCollection<UserQuestTask> UserQuestTaskList;
-        public static DBCollection<CompanionInfo> CompanionInfoList;
-        public static DBCollection<CompanionLevelInfo> CompanionLevelInfoList;
-        public static DBCollection<UserCompanion> UserCompanionList;
-        public static DBCollection<UserCompanionUnlock> UserCompanionUnlockList;
-        public static DBCollection<CompanionSkillInfo> CompanionSkillInfoList;
-        public static DBCollection<BlockInfo> BlockInfoList;
-        public static DBCollection<CastleInfo> CastleInfoList;
-        public static DBCollection<UserConquest> UserConquestList;
-        public static DBCollection<GameGoldPayment> GameGoldPaymentList;
-        public static DBCollection<GameStoreSale> GameStoreSaleList;
-        public static DBCollection<GuildWarInfo> GuildWarInfoList;
-        public static DBCollection<UserConquestStats> UserConquestStatsList;
-        public static DBCollection<UserFortuneInfo> UserFortuneInfoList; 
-        public static DBCollection<WeaponCraftStatInfo> WeaponCraftStatInfoList;
-        public static DBCollection<MonsterInfoStat> MonsterStatList;
+        public static ItemInfo? GetGoldBar() => DatabaseService.GetGoldBar();
+        public static ItemInfo? GetGoldBrick() => DatabaseService.GetGoldBrick();
+        public static ItemInfo? GetGoldBox() => DatabaseService.GetGoldBox();
 
-        public static ItemInfo GoldInfo, RefinementStoneInfo, FragmentInfo, Fragment2Info, Fragment3Info, FortuneCheckerInfo, ItemPartInfo;
-
-        public static GuildInfo StarterGuild;
-
-        public static MapRegion? LairMapRegion { get; set; }
-        public static MapRegion? MysteryShipMapRegion { get; set; }
-
-        public static List<MonsterInfo> BossList = new List<MonsterInfo>();
-
-        public static List<string> WelcomeList = new();
-
-        private static ItemInfo? GoldBar = null;
-        private static ItemInfo? GoldBrick = null;
-        private static ItemInfo? GoldBox = null;
-
-        public static ItemInfo? GetGoldBar()
-        {
-            if (GoldBar != null) return GoldBar;
-
-            GoldBar = ItemInfoList.Binding.FirstOrDefault(x => x.ItemName == "金条");
-            if (GoldBar == default(ItemInfo))
-            {
-                GoldBar = null;
-                LogService.Log($"没有找到 [金条] 道具");
-            }
-            return GoldBar;
-        }
-        public static ItemInfo? GetGoldBrick()
-        {
-            if (GoldBrick != null) return GoldBrick;
-
-            GoldBrick = ItemInfoList.Binding.FirstOrDefault(x => x.ItemName == "金砖");
-            if (GoldBrick == default(ItemInfo))
-            {
-                GoldBrick = null;
-                LogService.Log($"没有找到 [金砖] 道具");
-            }
-            return GoldBrick;
-        }
-
-        public static ItemInfo? GetGoldBox()
-        {
-            if (GoldBox != null) return GoldBox;
-
-            GoldBox = ItemInfoList.Binding.FirstOrDefault(x => x.ItemName == "金盒");
-            if (GoldBox == default(ItemInfo))
-            {
-                GoldBox = null;
-                LogService.Log($"没有找到 [金盒] 道具");
-            }
-            return GoldBox;
-        }
         #endregion
 
         #region Game Variables
@@ -574,187 +201,10 @@ namespace Server.Envir
 
             EnvirLoop();
         }
-        public static void LoadClientHash()
-        {
-            ClientFileHash.Clear();
-            Config.ClientPath = Config.ClientPath.Trim();
-
-            if (string.IsNullOrEmpty(Config.ClientPath) || !Directory.Exists(Config.ClientPath))
-            {
-                LogService.Log($"客户端更新路径无效，请确保该路径存在并有读取权限：{Config.ClientPath}");
-                return;
-            }
-
-            LogService.Log($"生成客户端更新列表 ...");
-            DirectoryInfo di = new DirectoryInfo(Config.ClientPath);
-            LoadDirHash(di, @"./");
-            //SaveHashFile(hash_file);
-            LogService.Log($"客户端更新列表已成功生成，共 {ClientFileHash.Count} 个文件");
-        }
-        private static void SaveHashFile(string filename)
-        {
-            using(StreamWriter sw = new StreamWriter(filename, false))
-            {
-                foreach(var item in ClientFileHash)
-                {
-                    sw.WriteLine($"{item.Key}={item.Value.Size},{item.Value.Hash}");
-                }
-            }
-        }
-        private static void LoadDirHash(DirectoryInfo di, string keyroot)
-        {
-            FileInfo[] files = di.GetFiles();
-            byte[] datas;
-            string key;
-            foreach(var file in files)
-            {
-                key = Path.Combine(keyroot, file.Name);
-                datas = File.ReadAllBytes(file.FullName);
-                ClientFileHash[key] = new ClientUpgradeItem()
-                {
-                    Key = key,
-                    Size = datas.Length,
-                    Hash = Functions.CalcMD5(datas),
-                };
-            }
-
-            DirectoryInfo[] directories = di.GetDirectories();
-            foreach(var dir in directories)
-            {
-                LoadDirHash(dir, Path.Combine(keyroot, $"{dir.Name}/"));
-            }
-        }
 
         private static void LoadDatabase()
         {
-
-            //@"./datas/Database/"
-            DbSystemFile = File.ReadAllBytes(@"./datas/Database/System.db");
-            DbSystemFileHash = Functions.CalcMD5(DbSystemFile);
-
-            Random = new Random();
-
-            Session = new Session(SessionMode.Both)
-            {
-                BackUpDelay = 60,
-            };
-
-            MapInfoList = Session.GetCollection<MapInfo>();
-            SafeZoneInfoList = Session.GetCollection<SafeZoneInfo>();
-            ItemInfoList = Session.GetCollection<ItemInfo>();
-            MonsterInfoList = Session.GetCollection<MonsterInfo>();
-            RespawnInfoList = Session.GetCollection<RespawnInfo>();
-            MagicInfoList = Session.GetCollection<MagicInfo>();
-
-            AccountInfoList = Session.GetCollection<AccountInfo>();
-            CharacterInfoList = Session.GetCollection<CharacterInfo>();
-            BeltLinkList = Session.GetCollection<CharacterBeltLink>();
-            AutoPotionLinkList = Session.GetCollection<AutoPotionLink>();
-            UserItemList = Session.GetCollection<UserItem>();
-            UserItemStatsList = Session.GetCollection<UserItemStat>();
-            RefineInfoList = Session.GetCollection<RefineInfo>();
-            UserMagicList = Session.GetCollection<UserMagic>();
-            BuffInfoList = Session.GetCollection<BuffInfo>();
-            SetInfoList = Session.GetCollection<SetInfo>();
-            AuctionInfoList = Session.GetCollection<AuctionInfo>();
-            MailInfoList = Session.GetCollection<MailInfo>();
-            AuctionHistoryInfoList = Session.GetCollection<AuctionHistoryInfo>();
-            UserDropList = Session.GetCollection<UserDrop>();
-            StoreInfoList = Session.GetCollection<StoreInfo>();
-            BaseStatList = Session.GetCollection<BaseStat>();
-            MovementInfoList = Session.GetCollection<MovementInfo>();
-            NPCInfoList = Session.GetCollection<NPCInfo>();
-            MapRegionList = Session.GetCollection<MapRegion>();
-            GuildInfoList = Session.GetCollection<GuildInfo>();
-            GuildMemberInfoList = Session.GetCollection<GuildMemberInfo>();
-            UserQuestList = Session.GetCollection<UserQuest>();
-            UserQuestTaskList = Session.GetCollection<UserQuestTask>();
-            CompanionSkillInfoList = Session.GetCollection<CompanionSkillInfo>();
-
-            CompanionInfoList = Session.GetCollection<CompanionInfo>();
-            CompanionLevelInfoList = Session.GetCollection<CompanionLevelInfo>();
-            UserCompanionList = Session.GetCollection<UserCompanion>();
-            UserCompanionUnlockList = Session.GetCollection<UserCompanionUnlock>();
-            BlockInfoList = Session.GetCollection<BlockInfo>();
-            CastleInfoList = Session.GetCollection<CastleInfo>();
-            UserConquestList = Session.GetCollection<UserConquest>();
-            GameGoldPaymentList = Session.GetCollection<GameGoldPayment>();
-            GameStoreSaleList = Session.GetCollection<GameStoreSale>();
-            GuildWarInfoList = Session.GetCollection<GuildWarInfo>();
-            UserConquestStatsList = Session.GetCollection<UserConquestStats>();
-            UserFortuneInfoList = Session.GetCollection<UserFortuneInfo>();
-            WeaponCraftStatInfoList = Session.GetCollection<WeaponCraftStatInfo>();
-            MonsterStatList = Session.GetCollection<MonsterInfoStat>();
-
-             GoldInfo = ItemInfoList.Binding.First(x => x.Effect == ItemEffect.Gold);
-            RefinementStoneInfo = ItemInfoList.Binding.First(x => x.Effect == ItemEffect.RefinementStone);
-            FragmentInfo = ItemInfoList.Binding.First(x => x.Effect == ItemEffect.Fragment1);
-            Fragment2Info = ItemInfoList.Binding.First(x => x.Effect == ItemEffect.Fragment2);
-            Fragment3Info = ItemInfoList.Binding.First(x => x.Effect == ItemEffect.Fragment3);
-
-            ItemPartInfo = ItemInfoList.Binding.First(x => x.Effect == ItemEffect.ItemPart);
-            FortuneCheckerInfo = ItemInfoList.Binding.First(x => x.Effect == ItemEffect.FortuneChecker);
-
-
-            MysteryShipMapRegion = MapRegionList?.Binding?.FirstOrDefault(x=> x.Map.Description == Config.异界之门关联地图名称);
-            LairMapRegion = MapRegionList?.Binding?.FirstOrDefault(x => x.Map.Description == Config.地狱之门关联地图名称);
-            StarterGuild = GuildInfoList.Binding.FirstOrDefault(x => x.StarterGuild);
-
-            AutoFightConfList = Session.GetCollection<AutoFightConfig>();
-
-            if (StarterGuild == null)
-            {
-                StarterGuild = GuildInfoList.CreateNewObject();
-                StarterGuild.StarterGuild = true;
-            }
-
-            StarterGuild.GuildName = Config.StarterGuildName;
-
-            #region Create Ranks
-            Rankings = new LinkedList<CharacterInfo>();
-            TopRankings = new HashSet<CharacterInfo>();
-            foreach (CharacterInfo info in CharacterInfoList.Binding)
-            {
-                if (info.Deleted || !info.Account.Activated 
-                    || info.Account.Banned 
-                    || info.Account.EMailAddress == SuperAdmin) continue;
-
-                info.RankingNode = Rankings.AddLast(info);
-                RankingSort(info, false);
-            }
-            UpdateLead();
-            #endregion
-
-            for (int i = UserQuestList.Count - 1; i >= 0; i--)
-                if (UserQuestList[i].QuestInfo == null)
-                    UserQuestList[i].Delete();
-
-            for (int i = UserQuestTaskList.Count - 1; i >= 0; i--)
-                if (UserQuestTaskList[i].Task == null)
-                    UserQuestTaskList[i].Delete();
-
-            foreach (MonsterInfo monster in MonsterInfoList.Binding)
-            {
-                if (!monster.IsBoss) continue;
-                if (monster.Drops.Count == 0) continue;
-
-                BossList.Add(monster);
-
-            }
-
-            Messages = new ConcurrentQueue<IPNMessage>();
-
-            PaymentList.Clear();
-
-            if (Directory.Exists(VerifiedPath))
-            {
-                string[] files = Directory.GetFiles(VerifiedPath);
-
-                foreach (string file in files)
-                    Messages.Enqueue(new IPNMessage { FileName = file, Message = File.ReadAllText(file), Verified = true });
-            }
-
-            Session.BackUpSpace = Config.玩家数据备份间隔;
+            DatabaseService.Load();
         }
         //Only works on Increasing EXP, still need to do Rebirth or loss of exp ranking update.
         public static void RankingSort(CharacterInfo character, bool updateLead = true)
@@ -915,6 +365,48 @@ namespace Server.Envir
         {
             LoadSensitiveWords();
             LoadDatabase();
+
+            #region Create Ranks
+            Rankings = new LinkedList<CharacterInfo>();
+            TopRankings = new HashSet<CharacterInfo>();
+            foreach (CharacterInfo info in CharacterInfoList.Binding)
+            {
+                if (info.Deleted || !info.Account.Activated
+                    || info.Account.Banned
+                    || info.Account.EMailAddress == SuperAdmin) continue;
+
+                info.RankingNode = Rankings.AddLast(info);
+                RankingSort(info, false);
+            }
+            UpdateLead();
+            #endregion
+
+            for (int i = UserQuestList.Count - 1; i >= 0; i--)
+                if (UserQuestList[i].QuestInfo == null)
+                    UserQuestList[i].Delete();
+
+            for (int i = UserQuestTaskList.Count - 1; i >= 0; i--)
+                if (UserQuestTaskList[i].Task == null)
+                    UserQuestTaskList[i].Delete();
+
+            foreach (MonsterInfo monster in MonsterInfoList.Binding)
+            {
+                if (!monster.IsBoss) continue;
+                if (monster.Drops.Count == 0) continue;
+
+                BossList.Add(monster);
+            }
+
+            WebServerService.Messages = new ConcurrentQueue<IPNMessage>();
+            WebServerService.PaymentList.Clear();
+
+            if (Directory.Exists(WebServerService.VerifiedPath))
+            {
+                string[] files = Directory.GetFiles(WebServerService.VerifiedPath);
+
+                foreach (string file in files)
+                    WebServerService.Messages.Enqueue(new IPNMessage { FileName = file, Message = File.ReadAllText(file), Verified = true });
+            }
 
             if (string.IsNullOrEmpty(Config.WelcomeWordsFile) || !File.Exists(Config.WelcomeWordsFile))
                 LogService.Log($"欢迎语文件配置无效，取消欢迎语.");
@@ -1149,31 +641,6 @@ namespace Server.Envir
         {
             Now = DateTime.MinValue;
 
-            Session = null;
-
-
-            MapInfoList = null;
-            SafeZoneInfoList = null;
-            AccountInfoList = null;
-            CharacterInfoList = null;
-
-
-            MapInfoList = null;
-            SafeZoneInfoList = null;
-            ItemInfoList = null;
-            MonsterInfoList = null;
-            RespawnInfoList = null;
-            MagicInfoList = null;
-
-            AccountInfoList = null;
-            CharacterInfoList = null;
-            BeltLinkList = null;
-            UserItemList = null;
-            UserItemStatsList = null;
-            UserMagicList = null;
-            BuffInfoList = null;
-            SetInfoList = null;
-
             Rankings = null;
             Random = null;
 
@@ -1193,13 +660,7 @@ namespace Server.Envir
 
         public static void AutoClearUserDatas(bool force = false)
         {
-            if (!force && (Config.数据清理间隔分钟 <= 0 || AutoClearUserDatasTime > Now))
-                return;
-
-            AutoClearUserDatasTime = Now.AddMinutes(Config.数据清理间隔分钟);
-            var count = ClearUserDatas();
-
-            LogService.Log($"自动清理用户垃圾数据：共清理 {count} 条");
+            DatabaseService.AutoClearUserDatas(force);
         }
         public static void EnvirLoop()
         {
@@ -1208,7 +669,7 @@ namespace Server.Envir
 
             StartEnvir();
             NetworkService.Start();
-            StartWebServer();
+            WebServerService.Start();
 
             Started = NetworkService.NetworkStarted;
             
@@ -1239,7 +700,7 @@ namespace Server.Envir
             LogService.Log(string.Format("加载耗时: {0}", Functions.ToString(Time.Now - Now, true)));
 
             if (Config.数据清理间隔分钟 > 0)
-                LogService.Log($"共清理 {ClearUserDatas(true)} 条数据");
+                LogService.Log($"共清理 {DatabaseService.ClearUserDatas(true)} 条数据");
 
             while (Started)
             {
@@ -1489,8 +950,6 @@ namespace Server.Envir
                 }
                 catch (Exception ex)
                 {
-                    Session = null;
-
                     LogService.Log(ex);
                     File.AppendAllText(@".\Errors.txt", ex.StackTrace + Environment.NewLine);
 
@@ -1503,80 +962,33 @@ namespace Server.Envir
                 }
             }
 
-            StopWebServer();
+            WebServerService.Stop();
             NetworkService.Stop();
 
-            while (Saving) Thread.Sleep(1);
-            if (Session != null)
-                Session.BackUpDelay = 0;
+            while (DatabaseService.Saving) Thread.Sleep(1);
             Save();
-            while (Saving) Thread.Sleep(1);
+            while (DatabaseService.Saving) Thread.Sleep(1);
 
             StopEnvir();
         }
         
         private static void Save()
         {
-            if (Session == null) return;
-
-            Saving = true;
-            Session.Save(false);
-            
-            HandledPayments.AddRange(PaymentList);
-
-            Thread saveThread = new Thread(CommitChanges) { IsBackground = true };
-            saveThread.Start(Session);
-        }
-        private static void CommitChanges(object data)
-        {
-            Session session = (Session)data;
-            session.Commit();
-
-            foreach (IPNMessage message in HandledPayments)
-            {
-                if (message.Duplicate)
-                {
-                    File.Delete(message.FileName);
-                    continue;
-                }
-
-                if (!Directory.Exists(CompletePath))
-                    Directory.CreateDirectory(CompletePath);
-
-                File.Move(message.FileName, CompletePath + Path.GetFileName(message.FileName) + ".txt");
-                PaymentList.Remove(message);
-            }
-            HandledPayments.Clear();
-
-
-            Saving = false;
+            DatabaseService.Save();
         }
         private static void WriteLogsLoop()
         {
-            DateTime NextLogTime = Now.AddSeconds(10);
-
-            while (Started)
-            {
-                if (Now < NextLogTime)
-                {
-                    Thread.Sleep(1);
-                    continue;
-                }
-
-                LogService.WriteLogs();
-
-                NextLogTime = Now.AddSeconds(10);
-            }
+            DatabaseService.WriteLogsLoop();
         }
         private static void ProcessGameGold()
         {
-            while (!Messages.IsEmpty)
+            while (!WebServerService.Messages.IsEmpty)
             {
                 IPNMessage message;
 
-                if (!Messages.TryDequeue(out message) || message == null) return;
+                if (!WebServerService.Messages.TryDequeue(out message) || message == null) return;
 
-                PaymentList.Add(message);
+                WebServerService.PaymentList.Add(message);
 
                 if (!message.Verified)
                 {
@@ -1608,13 +1020,11 @@ namespace Server.Envir
                 if (!values.TryGetValue("txn_id", out transactionID))
                     error = true;
 
-
                 //Check that Txn_id has not been used
                 for (int i = 0; i < GameGoldPaymentList.Count; i++)
                 {
                     if (GameGoldPaymentList[i].TransactionID != transactionID) continue;
                     if (GameGoldPaymentList[i].Status != paymentStatus) continue;
-
 
                     LogService.Log(string.Format("[重复交易] ID:{0} Status:{1}.", transactionID, paymentStatus));
                     message.Duplicate = true;
@@ -1672,17 +1082,17 @@ namespace Server.Envir
                     case "Completed":
                         break;
                 }
-                if (payment.Status != Completed) continue;
+                if (payment.Status != WebServerService.Completed) continue;
 
                 //check that receiver_email is my primary paypal email
                 if (string.Compare(payment.Receiver_EMail, Config.ReceiverEMail, StringComparison.OrdinalIgnoreCase) != 0)
                     payment.Error = true;
 
                 //check that paymentamount/current are correct
-                if (payment.Currency != Currency)
+                if (payment.Currency != WebServerService.Currency)
                     payment.Error = true;
 
-                if (GoldTable.TryGetValue(payment.Price, out tempInt))
+                if (WebServerService.GoldTable.TryGetValue(payment.Price, out tempInt))
                     payment.GameGoldAmount = tempInt;
                 else
                     payment.Error = true;
@@ -2965,115 +2375,11 @@ namespace Server.Envir
             }
         }
 
-        private static void AddBlock(string num, DateTime expired, string season = "")
-        {
-            expired = expired.ToLocalTime();
-            if (dictDeviceBlock.ContainsKey(num))
-                dictDeviceBlock[num] = new TagBlockInfo
-                {
-                    BlockTime = expired,
-                    Season = season
-                };
-            else
-                dictDeviceBlock.Add(num, new TagBlockInfo
-                {
-                    BlockTime = expired,
-                    Season = season
-                });
-
-            using var stream = new StreamWriter(@"./datas/block_devices.txt", false);
-            foreach (var pair in dictDeviceBlock)
-                stream.WriteLine($"{pair.Key}|{pair.Value.BlockTime}|{pair.Value.Season}");
-
-            LogService.Log($"设备被列入登录黑名单：{num} {season}");
-        }
-
         public static void RemoveBlock(string num)
         {
-            if (dictDeviceBlock.ContainsKey(num))
-                dictDeviceBlock.Remove(num);
-
-            using var stream = new StreamWriter(@"./datas/block_devices.txt", false);
-            foreach (var pair in dictDeviceBlock)
-                stream.WriteLine($"{pair.Key}|{pair.Value.BlockTime}|{pair.Value.Season}");
-
-            LogService.Log($"设备从登录黑名单中移除：{num}");
+            BlockService.Remove(num);
         }
-        public static string LoadRebirthInfo()
-        {
-            if (string.IsNullOrEmpty(Config.转生标识设置文件))
-                return $"配置项 [转生标识设置文件] 为空，使用默认转生标识";
 
-            if (!File.Exists(Config.转生标识设置文件))
-                return $"配置项 [转生标识设置文件] 指向的文件不存在，使用默认转生标识设置";
-
-            int limit = Config.最高转生次数 + 1;
-            List<TagRebirthInfo> result = new();
-
-            int loaded = 0;
-            var lines = File.ReadAllLines(Config.转生标识设置文件);
-            foreach(var line in lines)
-            {
-                var parts1 = line.Trim().Split(' ');
-                var mark = "";
-                
-
-                if (parts1 == null || parts1.Length <= 0)
-                    continue;
-
-                string colorStr = parts1[0];
-
-                if (parts1.Length >= 2)
-                {
-                    mark = parts1[0];
-                    colorStr = parts1[1];
-                }
-
-                var parts2 = colorStr.Split(',');
-                if (parts2.Length != 3 
-                    || !int.TryParse(parts2[0], out var r)
-                    || !int.TryParse(parts2[1], out var g)
-                    || !int.TryParse(parts2[2], out var b))
-                    return $"{Config.转生标识设置文件} 中的格式错误，使用默认转生标识设置";
-
-                try { result.Add(new TagRebirthInfo(mark, Color.FromArgb(255, r, g, b))); }
-                catch
-                { return $"{Config.转生标识设置文件} 中的格式错误，使用默认转生标识设置"; }
-            }
-
-            if (result.Count < limit)
-                return $"{Config.转生标识设置文件} 中的转生设置少于允许的最大转生次数，使用默认转生标识设置";
-
-            s_RebirthInfoList = result.ToArray();
-            return "";
-        }
-        public static void LoadBlock()
-        {
-            dictDeviceBlock.Clear();
-            try
-            {
-                using var stream = new StreamReader(@"./datas/block_devices.txt");
-                string? line;
-                while((line = stream.ReadLine()) != null)
-                {
-                    string[] parts = line.Split('|');
-                    if (parts.Length != 3)
-                        continue;
-
-                    if (!DateTime.TryParse(parts[1], out var time))
-                        continue;
-
-                    dictDeviceBlock.Add(parts[0], new TagBlockInfo
-                    {
-                        BlockTime = time,
-                        Season = parts[2]
-                    });
-                }
-
-                LogService.Log($"共加载设备黑名单 {dictDeviceBlock.Count} 条");
-            }
-            catch(Exception ex) { LogService.Log(ex); }
-        }
 
         public static void LoginSimple(C.LoginSimple p, SConnection con)
         {
@@ -3086,10 +2392,10 @@ namespace Server.Envir
                 return;
             }
 
-            if (dictDeviceBlock.TryGetValue(p.CheckSum, out var block) && block.BlockTime > Now.ToLocalTime())
+            if (BlockService.TryGetBlockTime(p.CheckSum, out var blockTime))
             {
-                LogService.Log($"黑名单设备尝试登录被拒绝：{p.CheckSum} {block.BlockTime}");
-                con.Enqueue(new S.LoginSimple { Result = LoginResult.Banned, Duration = block.BlockTime - Now.ToLocalTime() });
+                LogService.Log($"黑名单设备尝试登录被拒绝：{p.CheckSum} {blockTime}");
+                con.Enqueue(new S.LoginSimple { Result = LoginResult.Banned, Duration = blockTime - Now.ToLocalTime() });
                 return;
             }
 
@@ -3209,20 +2515,20 @@ namespace Server.Envir
                     }
                     else if (account.WrongPasswordCount >= 10 && account.Identify > AccountIdentity.Normal)
                     {
-                        AddBlock(p.CheckSum, Now.AddDays(30), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
+                        BlockService.Add(p.CheckSum, Now.AddDays(30), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
                         NetworkService.IPBlocks[con.IPAddress] = Now.AddDays(3);
                         con.Enqueue(new S.LoginSimple { Result = LoginResult.Banned, Message = account.BanReason, Duration = TimeSpan.FromDays(30) });
                     }
                     else if (account.WrongPasswordCount >= 8 && account.Identify > AccountIdentity.Normal)
                     {
-                        AddBlock(p.CheckSum, Now.AddDays(7), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
+                        BlockService.Add(p.CheckSum, Now.AddDays(7), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
                         NetworkService.IPBlocks[con.IPAddress] = Now.AddDays(1);
 
                         con.Enqueue(new S.LoginSimple { Result = LoginResult.Banned, Message = account.BanReason, Duration = TimeSpan.FromDays(7) });
                     }
                     else if (account.WrongPasswordCount >= 5 && account.Identify > AccountIdentity.Normal)
                     {
-                        AddBlock(p.CheckSum, Now.AddDays(1), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
+                        BlockService.Add(p.CheckSum, Now.AddDays(1), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
                         NetworkService.IPBlocks[con.IPAddress] = Now.AddDays(1);
                         con.Enqueue(new S.LoginSimple { Result = LoginResult.Banned, Message = account.BanReason, Duration = TimeSpan.FromDays(1) });
                     }
@@ -3289,10 +2595,10 @@ namespace Server.Envir
                 return;
             }
 
-            if (dictDeviceBlock.TryGetValue(p.CheckSum, out var block) && block.BlockTime > Now.ToLocalTime())
+            if (BlockService.TryGetBlockTime(p.CheckSum, out var blockTime))
             {
-                LogService.Log($"黑名单设备尝试登录被拒绝：{p.CheckSum} {block.BlockTime}");
-                con.Enqueue(new S.Login { Result = LoginResult.Banned, Duration = block.BlockTime - Now.ToLocalTime() });
+                LogService.Log($"黑名单设备尝试登录被拒绝：{p.CheckSum} {blockTime}");
+                con.Enqueue(new S.Login { Result = LoginResult.Banned, Duration = blockTime - Now.ToLocalTime() });
                 return;
             }
 
@@ -3406,21 +2712,21 @@ namespace Server.Envir
                     }
                     else if (account.WrongPasswordCount >= 10 && account.Identify > AccountIdentity.Normal)
                     {
-                        AddBlock(p.CheckSum, Now.AddDays(30), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
+                        BlockService.Add(p.CheckSum, Now.AddDays(30), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
                         NetworkService.IPBlocks[con.IPAddress] = Now.AddDays(3);
 
                         con.Enqueue(new S.Login { Result = LoginResult.Banned, Message = account.BanReason, Duration = TimeSpan.FromDays(30) });
                     }
                     else if (account.WrongPasswordCount >= 8 && account.Identify > AccountIdentity.Normal)
                     {
-                        AddBlock(p.CheckSum, Now.AddDays(7), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
+                        BlockService.Add(p.CheckSum, Now.AddDays(7), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
                         NetworkService.IPBlocks[con.IPAddress] = Now.AddDays(1);
 
                         con.Enqueue(new S.Login { Result = LoginResult.Banned, Message = account.BanReason, Duration = TimeSpan.FromDays(7) });
                     }
                     else if (account.WrongPasswordCount >= 5 && account.Identify > AccountIdentity.Normal)
                     {
-                        AddBlock(p.CheckSum, Now.AddDays(1), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
+                        BlockService.Add(p.CheckSum, Now.AddDays(1), $"第 {account.WrongPasswordCount} 次输入错误的管理员账号密码");
                         NetworkService.IPBlocks[con.IPAddress] = Now.AddDays(1);
 
                         con.Enqueue(new S.Login { Result = LoginResult.Banned, Message = account.BanReason, Duration = TimeSpan.FromDays(1) });
@@ -4124,10 +3430,10 @@ namespace Server.Envir
                                "<a href=\"{7}?Type={8}&{9}={10}\">Click here to Delete Account</a><br><br>" +
                                "We'll see you in game<br>" +
                                "<a href=\"http://www.zirconserver.com\">Zircon Server</a>",
-                               account.RealName, Config.WebCommandLink, ActivationCommand,
-                               ActivationKey, account.ActivationKey, account.ActivationKey,
-                               account.Referral.EMailAddress, Config.WebCommandLink, DeleteCommand,
-                               DeleteKey, account.ActivationKey)
+                               account.RealName, Config.WebCommandLink, WebServerService.ActivationCommand,
+                               WebServerService.ActivationKey, account.ActivationKey, account.ActivationKey,
+                               account.Referral.EMailAddress, Config.WebCommandLink, WebServerService.DeleteCommand,
+                               WebServerService.DeleteKey, account.ActivationKey)
                     };
                     
                     client.Send(message);
@@ -4269,7 +3575,7 @@ namespace Server.Envir
                                "<a href=\"http://www.zirconserver.com\">Zircon Server</a>",
 
                                account.RealName, ipAddress, Config.WebCommandLink,
-                               ResetCommand, ResetKey, account.ResetKey,
+                               WebServerService.ResetCommand, WebServerService.ResetKey, account.ResetKey,
                                account.ResetKey)
                     };
 
@@ -4340,8 +3646,8 @@ namespace Server.Envir
 
             return result;
         }
-        public static void SaveSystem() { Session.ForceSaveSystem(); }
-        public static void SaveUserDatas() { Session.Save(true); }
+        public static void SaveSystem() { DatabaseService.ForceSaveSystem(); }
+        public static void SaveUserDatas() { DatabaseService.SaveUserDatas(); }
 
         #region Password Encryption
         private const int Iterations = 1354;
@@ -4505,7 +3811,7 @@ namespace Server.Envir
                     Class = info.Class,
                     Experience = info.Experience,
                     Level = info.Level,
-                    Name = $"{info.CharacterName} {(info.Rebirth > 0 && info.Rebirth <= s_RebirthInfoList.Length ? s_RebirthInfoList[info.Rebirth].Mark : "")}",
+                    Name = $"{info.CharacterName} {(info.Rebirth > 0 && info.Rebirth <= RebirthService.RebirthInfoList.Length ? RebirthService.RebirthInfoList[info.Rebirth].Mark : "")}",
                     Online = info.Player != null,
                     Observable = gm,
                 });
@@ -4534,93 +3840,7 @@ namespace Server.Envir
 
         public static int ClearUserDatas(bool full = false)
         {
-            int result = 0;
-            for (int i = UserItemStatsList.Count - 1; i >= 0; i-- )
-            {
-                var stat = UserItemStatsList[i];
-                if (stat.Item != null) continue;
-
-                stat.Delete(true);
-                UserItemStatsList.Delete(i);
-                result++;
-            }
-
-            Dictionary<int, bool> checklist = new();
-
-            var list = Objects.ToList();
-            for(int i = list.Count - 1; i >= 0; i--)
-            {
-                if (list[i] is ItemObject itemob)
-                {
-                    if (itemob.ExpireTime > Now && itemob.Activated)
-                    {
-                        if (itemob.Item != null)
-                            checklist.TryAdd(itemob.Item.Index, true);
-
-                        continue;
-                    }
-
-                    itemob.Item?.Delete();
-                    itemob.Despawn();
-                    result++;
-                }
-                else if (list[i] is MonsterObject monob)
-                {
-                    if (!monob.Dead) continue;
-                    monob.Despawn();
-                    result++;
-                }
-            }
-
-            list.Clear();
-
-            var userList = UserItemList.Binding.ToList();
-            for (int i = userList.Count - 1; i >= 0; i--)
-            {
-                var item = userList[i];
-                if (item.Character == null 
-                    && item.Account == null
-                    && item.Companion == null
-                    && item.Auction == null
-                    && item.Guild == null
-                    && item.Mail == null
-                    && item.Refine == null)
-                {
-                    if (!full && checklist.ContainsKey(item.Index)) continue;
-
-                    item.Delete();
-                    result++;
-                }
-            }
-
-            userList.Clear();
-            checklist.Clear();
-
-            var statsList = UserItemStatsList.Binding.ToList();
-            for (int i = statsList.Count - 1; i >= 0; i--)
-            {
-                var itemStat = statsList[i];
-                if (itemStat.Item != null) continue;
-
-                itemStat.Delete();
-                result++;
-            }
-
-            statsList.Clear();
-            if (!full) return result;
-
-            for(int i = GuildMemberInfoList.Count - 1; i >= 0; i--)
-            {
-                var member = GuildMemberInfoList[i];
-                if (member.Account == null)
-                {
-                    member.Delete(true);
-                    GuildMemberInfoList.Delete(i);
-                    result++;
-                }
-            }
-
-            return result;
+            return DatabaseService.ClearUserDatas(full);
         }
         public static Element GetElementsFromSchool(MagicSchool school)
         {
@@ -4741,11 +3961,4 @@ namespace Server.Envir
         AccountDelete
     }
 
-    public sealed class IPNMessage
-    {
-        public string Message { get; set; }
-        public bool Verified { get; set; } //Ensures Paypal sent it
-        public string FileName { get; set; }
-        public bool Duplicate { get; set; }
-    }
 }

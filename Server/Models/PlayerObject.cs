@@ -612,8 +612,8 @@ namespace Zircon.Server.Models
 
             var rebirth = Stats[Stat.Rebirth];
 
-            if (rebirth >= 0 && rebirth < SEnvir.s_RebirthInfoList.Length)
-                NameColour = SEnvir.s_RebirthInfoList[rebirth].NameColor;
+            if (rebirth >= 0 && rebirth < RebirthService.RebirthInfoList.Length)
+                NameColour = RebirthService.RebirthInfoList[rebirth].NameColor;
 
             if (Stats[Stat.PKPoint] >= Config.RedPoint)
                 NameColour = Globals.RedNameColour;
@@ -2091,7 +2091,7 @@ namespace Zircon.Server.Models
                         if (Character.Account.Identify < AccountIdentity.Admin) return;
 
                         Connection.ReceiveChat("正在重新生成更新清单...", MessageType.System);
-                        SEnvir.LoadClientHash();
+                        ClientUpgradeService.LoadClientHash();
                         Connection.ReceiveChat("更新清单已刷新！", MessageType.System);
                         break;
                     case "怪物攻城":
@@ -2579,7 +2579,7 @@ namespace Zircon.Server.Models
             else if (!int.TryParse(parts[1], out level))
                 return;
 
-            if (level < 0 || level >= SEnvir.s_RebirthInfoList.Length) return;
+            if (level < 0 || level >= RebirthService.RebirthInfoList.Length) return;
 
             if (player.Character.Account.Identify >= Character.Account.Identify && player != this)
             {
@@ -2593,7 +2593,7 @@ namespace Zircon.Server.Models
         }
         private void ReloadRebirthConfig(string[] parts)
         {
-            var result = SEnvir.LoadRebirthInfo();
+            var result = RebirthService.LoadRebirthInfo();
 
             if (string.IsNullOrEmpty(result)) Connection.ReceiveChat("转生标识配置重载完毕", MessageType.System);
             else Connection.ReceiveChat($"重载出错：{result}", MessageType.System);
