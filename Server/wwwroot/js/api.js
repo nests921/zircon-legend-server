@@ -180,6 +180,278 @@ const api = {
   },
 };
 
+  // ====================================
+  // 阵营管理
+  // ====================================
+
+  /**
+   * 获取阵营列表
+   * @returns {Promise<Array>}
+   */
+  async getFactions() {
+    return this.get('/api/admin/factions');
+  },
+
+  /**
+   * 更新阵营信息
+   * @param {string} id - 阵营ID
+   * @param {object} data - 阵营数据
+   * @returns {Promise<any>}
+   */
+  async updateFaction(id, data) {
+    return this.put(`/api/admin/factions/${id}`, data);
+  },
+
+  // ====================================
+  // 城堡攻城
+  // ====================================
+
+  /**
+   * 获取城堡列表
+   * @returns {Promise<Array>}
+   */
+  async getCastles() {
+    return this.get('/api/admin/castles');
+  },
+
+  /**
+   * 获取攻城日程
+   * @returns {Promise<Array>}
+   */
+  async getCastleSieges() {
+    return this.get('/api/admin/castles/sieges');
+  },
+
+  // ====================================
+  // 英雄管理
+  // ====================================
+
+  /**
+   * 获取英雄模板列表
+   * @returns {Promise<Array>}
+   */
+  async getHeroes() {
+    return this.get('/api/admin/heroes');
+  },
+
+  /**
+   * 更新英雄模板
+   * @param {string} id - 英雄模板ID
+   * @param {object} data - 模板数据
+   * @returns {Promise<any>}
+   */
+  async updateHero(id, data) {
+    return this.put(`/api/admin/heroes/${id}`, data);
+  },
+
+  // ====================================
+  // 假人管理
+  // ====================================
+
+  /**
+   * 获取假人状态
+   * @returns {Promise<object>}
+   */
+  async getBotStatus() {
+    return this.get('/api/admin/bots/status');
+  },
+
+  /**
+   * 设置假人数量
+   * @param {number} count - 假人数量
+   * @returns {Promise<any>}
+   */
+  async setBotCount(count) {
+    return this.post('/api/admin/bots/count', { count });
+  },
+
+  /**
+   * 切换自动增减
+   * @param {boolean} enabled - 是否启用
+   * @returns {Promise<any>}
+   */
+  async toggleBotAuto(enabled) {
+    return this.post('/api/admin/bots/auto', { enabled });
+  },
+
+  // ====================================
+  // 脚本管理
+  // ====================================
+
+  /**
+   * 获取脚本列表（文件树）
+   * @returns {Promise<Array>}
+   */
+  async getScripts() {
+    return this.get('/api/admin/scripts');
+  },
+
+  /**
+   * 获取单个脚本内容
+   * @param {string} path - 脚本文件路径
+   * @returns {Promise<string>}
+   */
+  async getScript(path) {
+    return this.get('/api/admin/scripts/content', { path });
+  },
+
+  /**
+   * 保存脚本
+   * @param {string} path - 脚本文件路径
+   * @param {string} content - 脚本内容
+   * @returns {Promise<any>}
+   */
+  async saveScript(path, content) {
+    return this.post('/api/admin/scripts/save', { path, content });
+  },
+
+  /**
+   * 检查脚本语法
+   * @param {string} content - 脚本内容
+   * @returns {Promise<object>}
+   */
+  async checkSyntax(content) {
+    return this.post('/api/admin/scripts/check', { content });
+  },
+
+  // ====================================
+  // 数据库管理
+  // ====================================
+
+  /**
+   * 获取数据库状态
+   * @returns {Promise<object>}
+   */
+  async getDbStatus() {
+    return this.get('/api/admin/database/status');
+  },
+
+  /**
+   * 切换主备库
+   * @returns {Promise<any>}
+   */
+  async switchDb() {
+    return this.post('/api/admin/database/switch');
+  },
+
+  /**
+   * 备份数据库
+   * @param {string} label - 备份标签
+   * @returns {Promise<any>}
+   */
+  async backupDb(label) {
+    return this.post('/api/admin/database/backup', { label });
+  },
+
+  /**
+   * 设置写入模式
+   * @param {string} mode - 写入模式 (master/backup/auto)
+   * @returns {Promise<any>}
+   */
+  async setDbMode(mode) {
+    return this.post('/api/admin/database/mode', { mode });
+  },
+
+  // ====================================
+  // GM 命令管理
+  // ====================================
+
+  /**
+   * 获取GM命令列表
+   * @returns {Promise<Array>}
+   */
+  async getCommands() {
+    return this.get('/api/admin/commands');
+  },
+
+  /**
+   * 启用/禁用GM命令
+   * @param {string} id - 命令ID
+   * @param {boolean} enabled - 是否启用
+   * @returns {Promise<any>}
+   */
+  async toggleCommand(id, enabled) {
+    return this.post(`/api/admin/commands/${id}/toggle`, { enabled });
+  },
+
+  /**
+   * 更新GM命令权限等级
+   * @param {string} id - 命令ID
+   * @param {string} permission - 权限等级
+   * @returns {Promise<any>}
+   */
+  async updateCommandPerm(id, permission) {
+    return this.post(`/api/admin/commands/${id}/permission`, { permission });
+  },
+
+  // ====================================
+  // 配置管理
+  // ====================================
+
+  /**
+   * 获取配置
+   * @param {string} key - 配置键（可选，不传则获取全部）
+   * @returns {Promise<object>}
+   */
+  async getConfig(key) {
+    const params = key ? { key } : {};
+    return this.get('/api/admin/config', params);
+  },
+
+  /**
+   * 更新配置
+   * @param {string} key - 配置键
+   * @param {any} value - 配置值
+   * @returns {Promise<any>}
+   */
+  async updateConfig(key, value) {
+    return this.put('/api/admin/config', { key, value });
+  },
+
+  /**
+   * 保存配置（批量）
+   * @param {object} configs - 配置键值对
+   * @returns {Promise<any>}
+   */
+  async saveConfig(configs) {
+    return this.post('/api/admin/config/save', configs);
+  },
+
+  // ====================================
+  // SSE 订阅（仪表盘实时刷新）
+  // ====================================
+
+  /**
+   * 订阅仪表盘实时数据
+   * @param {function} callback - 收到数据时的回调函数
+   * @returns {EventSource} - EventSource 实例
+   */
+  subscribeDashboard(callback) {
+    const token = this.getToken();
+    const url = `${API_BASE_URL}/api/admin/stream/dashboard?token=${encodeURIComponent(token)}`;
+    const es = new EventSource(url);
+
+    es.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        callback(data);
+      } catch (err) {
+        console.error('SSE 数据解析失败:', err);
+      }
+    };
+
+    es.onerror = () => {
+      console.warn('SSE 连接异常，5秒后重试...');
+      es.close();
+      setTimeout(() => {
+        this.subscribeDashboard(callback);
+      }, 5000);
+    };
+
+    return es;
+  },
+};
+
 // 导出（如果使用模块）
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = api;
