@@ -138,7 +138,10 @@ namespace Server.Envir
                         break;
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                LogService.Log($"Web请求处理异常（非关键）: {ex.Message}");
+            }
             finally
             {
                 if (WebListener != null && WebListener.IsListening)
@@ -245,7 +248,10 @@ namespace Server.Envir
                 //using (StreamWriter writer = new StreamWriter(context.Response.OutputStream, context.Request.ContentEncoding))
                 //    writer.Write(response);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                LogService.Log($"购买连接处理异常（非关键）: {ex.Message}");
+            }
             finally
             {
                 if (BuyListener != null && BuyListener.IsListening)

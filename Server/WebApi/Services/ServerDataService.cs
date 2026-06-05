@@ -194,7 +194,7 @@ namespace Server.WebApi.Services
             if (accounts == null) return false;
 
             const string defaultPassword = "123456";
-            string email = SEnvir.SuperAdmin;
+            string email = Config.SuperAdminEmail;
 
             // Check if the default admin account exists
             AccountInfo? account = null;

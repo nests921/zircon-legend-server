@@ -27,10 +27,10 @@ namespace Server.Envir
 
             log = $"[{now:yyyy-MM-dd HH:mm:ss}]: {log}";
 
-            if (DisplayLogs.Count < 300)
+            if (DisplayLogs.Count < ServerConstants.MaxDisplayLogs)
                 DisplayLogs.Enqueue(log);
 
-            if (hardLog && Logs.Count < 1000)
+            if (hardLog && Logs.Count < ServerConstants.MaxFileLogs)
                 Logs.Enqueue(log);
         }
 
@@ -58,7 +58,7 @@ namespace Server.Envir
             if (DisplayChatLogs.Count < 500)
                 DisplayChatLogs.Enqueue(log);
 
-            if (ChatLogs.Count < 1000)
+            if (ChatLogs.Count < ServerConstants.MaxFileLogs)
                 ChatLogs.Enqueue(log);
         }
 

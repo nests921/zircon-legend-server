@@ -131,7 +131,7 @@ namespace Server.Envir
 
         private static void ContinueListen()
         {
-            while (NewConnections?.Count >= 15)
+            while (NewConnections?.Count >= ServerConstants.MaxNewConnectionQueue)
                 Thread.Sleep(1);
 
             if (_listener != null && _listener.Server.IsBound)

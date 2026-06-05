@@ -879,7 +879,7 @@ namespace Zircon.Server.Models
             Enqueue(new S.FortuneUpdate { Fortunes = Character.Account.Fortunes.Select(x => x.ToClientInfo()).ToList() });
             LogService.Log($"[{Connection.IPAddress}] {Character.Account.EMailAddress}-{Name}({Level}级) 上线了...（当前在线 {SEnvir.Players?.Count ?? 0} 人）");
 
-            if (SEnvir.Players != null && Character.Account.EMailAddress != SEnvir.SuperAdmin)
+            if (SEnvir.Players != null && Character.Account.EMailAddress != Config.SuperAdminEmail)
                 foreach(var player in SEnvir.Players)
                 {
                     if (player.Character.Account.Identify == AccountIdentity.Normal || !player.SwatchOnlineChanged || player == this) continue;
@@ -1173,7 +1173,7 @@ namespace Zircon.Server.Models
 
             LogService.Log($"[{Connection.IPAddress}] {Character.Account.EMailAddress}-{Name}({Level}级) 已下线.（剩余在线 {SEnvir.Players?.Count ?? 0} 人）");
 
-            if (SEnvir.Players != null && Character.Account.EMailAddress != SEnvir.SuperAdmin)
+            if (SEnvir.Players != null && Character.Account.EMailAddress != Config.SuperAdminEmail)
                 foreach(var player in SEnvir.Players)
                 {
                     if (player.Character.Account.Identify == AccountIdentity.Normal || !player.SwatchOnlineChanged) continue;
@@ -6282,8 +6282,11 @@ namespace Zircon.Server.Models
                                         break;
                                 }
                             }
-                            catch { }
- 
+                            catch (Exception ex)
+                            {
+                                LogService.Log($"自动拾取评估异常（非关键）: {ex.Message}");
+                            }
+
                         }
 
                     }
@@ -6293,7 +6296,10 @@ namespace Zircon.Server.Models
             for (int i = 0; i < listNeedPick.Count; i++)
             {
                 try { listNeedPick[i].PickUpItem(this); }
-                catch { }
+                catch (Exception ex)
+                {
+                    LogService.Log($"拾取物品异常（非关键）: {ex.Message}");
+                }
             }
 
             listNeedPick.Clear();

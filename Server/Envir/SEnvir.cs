@@ -31,8 +31,6 @@ namespace Server.Envir
 {
     public static class SEnvir
     {
-        public const string SuperAdmin = "raphael@gm.gm";
-
         public static int BigBossCriticalChance { get; set; } = 5;
         #region Synchronization
 
@@ -212,7 +210,7 @@ namespace Server.Envir
             if (character.Deleted
                 || !character.Account.Activated 
                 || character.Account.Banned 
-                || character.Account.EMailAddress == SuperAdmin)
+                || character.Account.EMailAddress == Config.SuperAdminEmail)
                 return;
 
             bool changed = false;
@@ -277,7 +275,7 @@ namespace Server.Envir
                 if (cInfo.Deleted 
                     || !cInfo.Account.Activated 
                     || cInfo.Account.Banned 
-                    || cInfo.Account.EMailAddress == SuperAdmin) 
+                    || cInfo.Account.EMailAddress == Config.SuperAdminEmail) 
                     continue;
 
                 switch (cInfo.Class)
@@ -373,7 +371,7 @@ namespace Server.Envir
             {
                 if (info.Deleted || !info.Account.Activated
                     || info.Account.Banned
-                    || info.Account.EMailAddress == SuperAdmin) continue;
+                    || info.Account.EMailAddress == Config.SuperAdminEmail) continue;
 
                 info.RankingNode = Rankings.AddLast(info);
                 RankingSort(info, false);
@@ -829,7 +827,7 @@ namespace Server.Envir
                             foreach (var player in SEnvir.Players)
                             {
                                 if (player.Character?.Account == null) continue;
-                                if (player.Character.Account.EMailAddress == SEnvir.SuperAdmin) continue;
+                                if (player.Character.Account.EMailAddress == Config.SuperAdminEmail) continue;
 
                                 if (!a.ContainsKey(player.Character.Account.LastSum))
                                     a.Add(player.Character.Account.LastSum, 0);
@@ -2418,7 +2416,7 @@ namespace Server.Envir
                 return;
             }
 
-            if (account.EMailAddress == SuperAdmin)
+            if (account.EMailAddress == Config.SuperAdminEmail)
             {
                 if (account.Identify != AccountIdentity.SuperAdmin)
                     account.Identify = AccountIdentity.SuperAdmin;
@@ -2621,7 +2619,7 @@ namespace Server.Envir
                 return;
             }
 
-            if (account.EMailAddress == SuperAdmin)
+            if (account.EMailAddress == Config.SuperAdminEmail)
             {
                 if (account.Identify != AccountIdentity.SuperAdmin)
                     account.Identify = AccountIdentity.SuperAdmin;
@@ -2858,7 +2856,7 @@ namespace Server.Envir
             account.CreationIP = con.IPAddress;
             account.CreationDate = Now;
             account.Activated = true;
-            account.Identify = p.EMailAddress == SuperAdmin ? AccountIdentity.SuperAdmin : AccountIdentity.Normal;
+            account.Identify = p.EMailAddress == Config.SuperAdminEmail ? AccountIdentity.SuperAdmin : AccountIdentity.Normal;
             //if (refferal != null)
             //{
             //    int maxLevel = refferal.HightestLevel();
@@ -3298,7 +3296,7 @@ namespace Server.Envir
             cInfo.CreationIP = con.IPAddress;
             cInfo.CreationDate = Now;
 
-            if (con.Account.EMailAddress != SuperAdmin)
+            if (con.Account.EMailAddress != Config.SuperAdminEmail)
                 cInfo.RankingNode = Rankings.AddLast(cInfo);
 
             con.Enqueue(new S.NewCharacter
@@ -3709,7 +3707,9 @@ namespace Server.Envir
                     LastError + Environment.NewLine);
             }
             catch
-            { }
+            {
+                // 写入错误日志失败不应影响服务器运行
+            }
         }
         public static PlayerObject GetPlayerByCharacter(string name)
         {
@@ -3775,7 +3775,7 @@ namespace Server.Envir
                 if (info.Deleted 
                     || !info.Account.Activated 
                     || info.Account.Banned 
-                    || info.Account.EMailAddress == SuperAdmin) 
+                    || info.Account.EMailAddress == Config.SuperAdminEmail) 
                     continue;
 
                 switch (info.Class)

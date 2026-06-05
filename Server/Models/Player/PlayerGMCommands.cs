@@ -907,14 +907,14 @@ namespace Zircon.Server.Models
             foreach (var player in SEnvir.Players)
             {
                 if (player.Character?.Account == null) continue;
-                if (player.Character.Account.EMailAddress == SEnvir.SuperAdmin) continue;
+                if (player.Character.Account.EMailAddress == Config.SuperAdminEmail) continue;
 
                 if (!a.ContainsKey(player.Character.Account.LastSum))
                     a.Add(player.Character.Account.LastSum, 0);
             }
                 
             Connection.ReceiveChat(string.Format(Connection.Language.OnlineCount
-                , SEnvir.Players.Count(x => x.Character.Account.EMailAddress != SEnvir.SuperAdmin)
+                , SEnvir.Players.Count(x => x.Character.Account.EMailAddress != Config.SuperAdminEmail)
                 , NetworkService.Connections.Count(x => x.Stage == GameStage.Observer)
                 , a.Count), MessageType.Hint);
 
