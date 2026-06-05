@@ -138,7 +138,7 @@ namespace Zircon.Server.Models.Heroes
                 HeroExperience -= ExperienceForNextLevel(HeroLevel);
                 HeroLevel++;
                 RefreshHeroStats();
-                Broadcast(new S.LevelChanged { ObjectID = ObjectID, Level = HeroLevel });
+                Broadcast(new S.ObjectLeveled { ObjectID = ObjectID });
             }
         }
 

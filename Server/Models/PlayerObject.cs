@@ -148,6 +148,9 @@ namespace Zircon.Server.Models
 
         public MapObject LastHitter;
 
+        /// <summary>玩家最近一次攻击的目标（英雄系统使用）</summary>
+        public MapObject? LastAttackTarget;
+
         public PlayerObject GroupInvitation,
             GuildInvitation, MarriageInvitation;
 
@@ -14078,6 +14081,8 @@ namespace Zircon.Server.Models
         {
             if (ob == null || ob.Node == null || ob.Dead) return;
 
+            LastAttackTarget = ob;
+
             for (int i = Pets.Count - 1; i >= 0; i--)
                 if (Pets[i].Target == null)
                     Pets[i].Target = ob;
@@ -14583,6 +14588,8 @@ namespace Zircon.Server.Models
         public int MagicAttack(List<UserMagic> magics, MapObject ob, bool primary, Stats stats = null, int extra = 0)
         {
             if (ob == null || ob.Node == null || ob.Dead) return 0;
+
+            LastAttackTarget = ob;
 
             if (PetMode == PetMode.PvP)
             {

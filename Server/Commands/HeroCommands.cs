@@ -128,7 +128,7 @@ namespace Server.Commands
         /// @HERO_MODE — 切换英雄模式
         /// </summary>
         [Command("HERO_MODE", Description = "切换英雄模式 (Follow/Attack/Defend/Auto)")]
-        public static void HeroMode(PlayerObject player, string[] args)
+        public static void CmdHeroMode(PlayerObject player, string[] args)
         {
             var hero = HeroManager.ActiveHeroes.Find(h => h.Owner == player && h.IsActive);
             if (hero == null)

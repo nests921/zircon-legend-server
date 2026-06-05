@@ -147,7 +147,7 @@ namespace Zircon.Server.Models.Heroes
                     if (invItem == null || invItem.Info == null) continue;
                     if (invItem.Info.ItemName != itemReq.Key) continue;
 
-                    int toRemove = Math.Min(remaining, invItem.Count);
+                    int toRemove = Math.Min(remaining, (int)invItem.Count);
                     invItem.Count -= toRemove;
                     remaining -= toRemove;
 

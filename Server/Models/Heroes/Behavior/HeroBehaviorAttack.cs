@@ -18,11 +18,11 @@ namespace Zircon.Server.Models.Heroes.Behavior
             var owner = hero.Owner;
 
             // 1. 优先攻击主人的目标
-            if (owner != null && owner.Target != null && owner.Target.Node != null && !owner.Target.Dead &&
-                owner.Target.CurrentMap == hero.CurrentMap &&
-                Functions.InRange(hero.CurrentLocation, owner.Target.CurrentLocation, 15))
+            if (owner != null && owner.LastAttackTarget != null && owner.LastAttackTarget.Node != null && !owner.LastAttackTarget.Dead &&
+                owner.LastAttackTarget.CurrentMap == hero.CurrentMap &&
+                Functions.InRange(hero.CurrentLocation, owner.LastAttackTarget.CurrentLocation, 15))
             {
-                hero.Target = owner.Target;
+                hero.Target = owner.LastAttackTarget;
             }
 
             // 2. 已有目标则继续攻击
