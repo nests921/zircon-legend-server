@@ -15,7 +15,7 @@ namespace Server.Network.Mobile
         public string UserId { get; init; } = string.Empty;
 
         /// <summary>原始连接 ID</summary>
-        public string OriginalConnectionId { get; init; } = string.Empty;
+        public string OriginalConnectionId { get; set; } = string.Empty;
 
         /// <summary>客户端类型</summary>
         public ClientType ClientType { get; init; }

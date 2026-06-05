@@ -56,7 +56,7 @@ namespace Server.WebApi.Admin
 
             foreach (var prop in properties)
             {
-                var sectionAttr = prop.GetCustomAttribute<ConfigSectionAttribute>();
+                var sectionAttr = prop.GetCustomAttribute<ConfigSection>();
                 var sectionName = sectionAttr?.Section ?? defaultSection;
 
                 if (!sections.ContainsKey(sectionName))
@@ -147,7 +147,7 @@ namespace Server.WebApi.Admin
 
                 foreach (var prop in properties)
                 {
-                    var sectionAttr = prop.GetCustomAttribute<ConfigSectionAttribute>();
+                    var sectionAttr = prop.GetCustomAttribute<ConfigSection>();
                     var sectionName = sectionAttr?.Section ?? "General";
                     if (!sectionGroups.ContainsKey(sectionName))
                         sectionGroups[sectionName] = new List<PropertyInfo>();

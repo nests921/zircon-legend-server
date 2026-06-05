@@ -25,7 +25,7 @@ namespace Server.WebApi.Admin
             {
                 context.Response.ContentType = "text/event-stream";
                 context.Response.Headers.CacheControl = "no-cache";
-                context.Response.Headers.XAccelBuffering = "no";
+                context.Response.Headers["X-Accel-Buffering"] = "no";
 
                 var writer = new StreamWriter(context.Response.Body);
 
@@ -77,7 +77,7 @@ namespace Server.WebApi.Admin
             {
                 context.Response.ContentType = "text/event-stream";
                 context.Response.Headers.CacheControl = "no-cache";
-                context.Response.Headers.XAccelBuffering = "no";
+                context.Response.Headers["X-Accel-Buffering"] = "no";
 
                 var writer = new StreamWriter(context.Response.Body);
                 var lastIndex = _lastLogSnapshotIndex;

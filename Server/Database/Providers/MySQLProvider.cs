@@ -306,6 +306,7 @@ namespace Server.Database.Providers
         /// </summary>
         private async Task ExportTableSchemaAsync(string tableName, string filePath)
         {
+            if (_connection == null) return;
             using var cmd = _connection.CreateCommand();
             cmd.CommandText = $"SHOW CREATE TABLE `{tableName}`";
             using var reader = await cmd.ExecuteReaderAsync();
@@ -321,6 +322,7 @@ namespace Server.Database.Providers
         /// </summary>
         private async Task ExportTableDataAsync(string tableName, string filePath)
         {
+            if (_connection == null) return;
             using var cmd = _connection.CreateCommand();
             cmd.CommandText = $"SELECT * FROM `{tableName}`";
             using var reader = await cmd.ExecuteReaderAsync();
