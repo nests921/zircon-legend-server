@@ -996,6 +996,38 @@ namespace Zircon.Server.Models
                         if (Character.Account.Identify < AccountIdentity.Admin) return;
                         OnlyAdminLogin(parts);
                         break;
+
+                    // ====== 假人系统命令 ======
+                    case "BOT":
+                    case "假人":
+                        if (Character.Account.Identify < AccountIdentity.Operator) return;
+                        Zircon.Server.Models.Bots.BotCommands.Status(this);
+                        break;
+                    case "BOT_COUNT":
+                    case "假人数量":
+                        if (Character.Account.Identify < AccountIdentity.Operator) return;
+                        Zircon.Server.Models.Bots.BotCommands.SetCount(this, parts);
+                        break;
+                    case "BOT_AUTO":
+                    case "假人自动":
+                        if (Character.Account.Identify < AccountIdentity.Operator) return;
+                        Zircon.Server.Models.Bots.BotCommands.SetAuto(this, parts);
+                        break;
+                    case "BOT_CLEAR":
+                    case "假人清除":
+                        if (Character.Account.Identify < AccountIdentity.Operator) return;
+                        Zircon.Server.Models.Bots.BotCommands.Clear(this);
+                        break;
+                    case "BOT_SPAWN":
+                    case "假人生成":
+                        if (Character.Account.Identify < AccountIdentity.Operator) return;
+                        Zircon.Server.Models.Bots.BotCommands.Spawn(this, parts);
+                        break;
+                    case "BOT_RELOAD":
+                    case "假人重载":
+                        if (Character.Account.Identify < AccountIdentity.Operator) return;
+                        Zircon.Server.Models.Bots.BotCommands.Reload(this);
+                        break;
                 }
             }
             else if (text.StartsWith("#"))

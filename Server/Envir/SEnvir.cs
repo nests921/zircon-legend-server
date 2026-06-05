@@ -471,6 +471,9 @@ namespace Server.Envir
             CreateNPCs();
 
             CreateSpawns();
+
+            // 初始化假人系统
+            Zircon.Server.Models.Bots.BotManager.Initialize();
         }
 
         private static void CreateMovements()
@@ -882,6 +885,10 @@ namespace Server.Envir
                             try { spawn.DoSpawn(false); }
                             catch (Exception ex) { LogService.Log(ex); }
                         }
+
+                        // 假人系统自动调节
+                        try { Zircon.Server.Models.Bots.BotManager.Tick(); }
+                        catch (Exception ex) { LogService.Log(ex); }
 
                         for (int i = ConquestWars.Count - 1; i >= 0; i--)
                         {

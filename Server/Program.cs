@@ -117,6 +117,13 @@ if (!string.IsNullOrEmpty(log)) LogService.Log(log);
 // Start WebAPI server (must be before StartServer because EnvirLoop blocks)
 WebApiStartup.Start();
 
+// 初始化可扩展性框架
+Server.Data.Behavior.BehaviorLoader.LoadAll();
+Server.Scripting.LuaNPCEngine.Initialize();
+Server.Commands.CommandRegistry.ScanAssembly(Assembly.GetExecutingAssembly());
+Server.Plugins.PluginLoader.LoadAll();
+Server.Envir.HotReloadService.Start();
+
 SEnvir.StartServer();
 
 while(!stop) Thread.Sleep(100);
