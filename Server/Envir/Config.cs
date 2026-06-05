@@ -318,5 +318,14 @@ namespace Server.Envir
         public static string WebApiJwtSecret { get; set; } = "ZirconLegendServer2024SecretKey32";
         public static int WebApiJwtExpiration { get; set; } = 60;
 
+        [ConfigSection("WebSocket")]
+        public static bool EnableWebSocket { get; set; } = true;
+        public static int WebSocketPort { get; set; } = 7100;
+        public static bool EnableMicroClient { get; set; } = true;
+        public static bool EnableH5Client { get; set; } = false;
+        public static bool EnableMobileClient { get; set; } = false;
+        public static bool EnablePacketCompression { get; set; } = true;
+        public static int CompressionThresholdBytes { get; set; } = 512;
+
     }
 }

@@ -3,6 +3,7 @@ using System.Runtime;
 using Library;
 using Server.Envir;
 using Server.WebApi;
+using Server.Network;
 using System.Reflection;
 using Serilog;
 
@@ -116,6 +117,9 @@ if (!string.IsNullOrEmpty(log)) LogService.Log(log);
 
 // Start WebAPI server (must be before StartServer because EnvirLoop blocks)
 WebApiStartup.Start();
+
+// Start WebSocket server for multi-end clients
+WebSocketStartup.Start();
 
 // 初始化阵营系统
 Zircon.Server.Models.Factions.FactionManager.Initialize();
