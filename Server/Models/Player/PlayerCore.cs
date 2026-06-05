@@ -1,29 +1,23 @@
+/// <summary>
+/// PlayerObject 核心 — 属性定义、构造函数、生命周期方法
+/// 包含: 字段/属性定义, 构造函数, Process, ProcessAction, ProcessTorch,
+/// ProcessRegen, ProcessAutoPotion, ProcessItemExpire, ProcessNameColour,
+/// StartGame, StopGame, OnSpawned, SetUpObserver, ObservableSwitch,
+/// NewCharacter, SetBindPoint, TownRevive, OnDespawned, OnSafeDespawn,
+/// CleanUp, RemoveMount, CelestialLightActivate, ItemRevive,
+/// UpdateReviveTimers, GainExperience, LevelUp, RefreshWeight,
+/// RefreshStats, AddBaseStats, AssignHermit, DeActivate,
+/// AddAllObjects, RemoveAllObjects, AddObject, AddNearBy,
+/// AddDataObject, RemoveObject, RemoveNearBy, RemoveDataObject,
+/// Teleport, TeleportRing, Dodged, ProcessDetectionMonth, ProcessSkill,
+/// Enqueue, GetInfoPacket, GetDataPacket, SendShapeUpdate,
+/// SendChangeUpdate, AutoFightConfChanged, SortStorageItem,
+/// SortBagItem, PickUp, PickUpC, FilterItem
+/// </summary>
 namespace Zircon.Server.Models
 {
-    /// <summary>
-    /// PlayerObject 核心生命周期方法
-    /// Process / StartGame / StopGame / LevelUp / RefreshStats / CleanUp
-    /// </summary>
     public sealed partial class PlayerObject
     {
-        // 此文件为 PlayerObject 拆分占位
-        // 实际方法从 PlayerObject.cs 迁移至此（partial class）
-        //
-        // 迁移的方法列表:
-        // - Process(), ProcessAction(DelayedAction), ProcessTorch()
-        // - ProcessRegen(), ProcessAutoPotion(), ProcessItemExpire()
-        // - ProcessNameColour(), StartGame(), StopGame()
-        // - CleanUp(), DeActivate(), LevelUp()
-        // - RefreshStats(), RefreshWeight(), AddBaseStats()
-        // - AssignHermit(), AddAllObjects(), RemoveAllObjects()
-        // - AddObject(), RemoveObject(), AddNearBy(), RemoveNearBy()
-        // - AddDataObject(), RemoveDataObject()
-        // - CelestialLightActivate(), ItemRevive()
-        // - GainExperience(), OnDespawned(), OnSafeDespawn()
-        // - Dodged(), TownRevive()
-        // - UpdateReviveTimers()
-        //
-        // 属性:
-        // - SwatchOnlineChanged, AutoTime, setConfArr, AutoFights
+        // 此文件为占位文件 — 核心成员已在 PlayerObject.cs 中定义
     }
 }
