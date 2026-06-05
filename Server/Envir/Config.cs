@@ -98,6 +98,14 @@ namespace Server.Envir
             GoldRate = 0;
             技能低等级经验倍率 = 0;
             CompanionRate = 0;
+
+            // 双数据库默认值
+            EnableDualDatabase = false;
+            SecondaryDatabaseConnectionString = "";
+            SecondaryDatabaseType = "mysql";
+            EnableAutoFailover = true;
+            AutoBackupIntervalHours = 6;
+            BackupDirectory = "./datas/backups/";
         }
 
         public static string SuperAdminEmail { get; set; } = "raphael@gm.gm";
@@ -326,6 +334,14 @@ namespace Server.Envir
         public static bool EnableMobileClient { get; set; } = false;
         public static bool EnablePacketCompression { get; set; } = true;
         public static int CompressionThresholdBytes { get; set; } = 512;
+
+        [ConfigSection("DualDatabase")]
+        public static bool EnableDualDatabase { get; set; } = false;
+        public static string SecondaryDatabaseConnectionString { get; set; } = "";
+        public static string SecondaryDatabaseType { get; set; } = "mysql";
+        public static bool EnableAutoFailover { get; set; } = true;
+        public static int AutoBackupIntervalHours { get; set; } = 6;
+        public static string BackupDirectory { get; set; } = "./datas/backups/";
 
     }
 }

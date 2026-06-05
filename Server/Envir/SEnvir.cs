@@ -365,6 +365,9 @@ namespace Server.Envir
             LoadSensitiveWords();
             LoadDatabase();
 
+            // 初始化双数据库冗余系统
+            Database.DatabaseManager.InitializeAsync().GetAwaiter().GetResult();
+
             #region Create Ranks
             Rankings = new LinkedList<CharacterInfo>();
             TopRankings = new HashSet<CharacterInfo>();

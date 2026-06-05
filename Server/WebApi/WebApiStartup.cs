@@ -5,6 +5,7 @@ using Server.Envir;
 using Server.WebApi.Auth;
 using Server.WebApi.Services;
 using Server.WebApi.Endpoints;
+using Server.WebApi.Admin;
 
 namespace Server.WebApi
 {
@@ -155,6 +156,11 @@ namespace Server.WebApi
             GameDataEndpoints.Map(app);
             LogEndpoints.Map(app);
             ConfigEndpoints.Map(app);
+
+            // 管理面板 API
+            GameDataAdminEndpoints.Map(app);   // 物品/怪物/技能管理
+            ConfigAdminEndpoints.Map(app);     // 配置管理
+            StreamEndpoints.Map(app);          // SSE 实时数据流
 
             // 健康检查（无需认证）
             app.MapGet("/health", () => Results.Ok(new

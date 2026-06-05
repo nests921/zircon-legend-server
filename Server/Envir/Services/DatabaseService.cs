@@ -24,6 +24,12 @@ namespace Server.Envir
         #region 数据库会话
 
         private static Session? Session;
+
+        /// <summary>
+        /// 当前 MirDB 会话 — 供 DualWriteRouter 和 MirDBProvider 访问
+        /// </summary>
+        internal static Session? CurrentSession => Session;
+
         public static bool Saving { get; private set; }
 
         #endregion
