@@ -156,6 +156,37 @@ namespace Server.WebApi
             LogEndpoints.Map(app);
             ConfigEndpoints.Map(app);
 
+            // 健康检查（无需认证）
+            app.MapGet("/health", () => Results.Ok(new
+            {
+                status = "healthy",
+                timestamp = DateTime.UtcNow,
+                uptime_seconds = (DateTime.UtcNow - SEnvir.StartTime).TotalSeconds
+            }));
+
+            app.MapGet("/health/metrics", () => Results.Ok(new
+            {
+                server = new
+                {
+                    uptime = (DateTime.UtcNow - SEnvir.StartTime).TotalSeconds,
+                    version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString()
+                },
+                memory = new
+                {
+                    gc_heap_mb = GC.GetTotalMemory(false) / (1024 * 1024),
+                    gen0 = GC.CollectionCount(0),
+                    gen1 = GC.CollectionCount(1),
+                    gen2 = GC.CollectionCount(2)
+                },
+                network = new
+                {
+                    connections = NetworkService.Connections.Count,
+                    dl_bytes_per_sec = NetworkService.DownloadSpeed,
+                    ul_bytes_per_sec = NetworkService.UploadSpeed
+                },
+                players = new { online = SEnvir.Players.Count }
+            }));
+
             // Fallback to index.html for SPA routing
             app.MapFallbackToFile("index.html");
         }

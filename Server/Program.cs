@@ -4,6 +4,16 @@ using Library;
 using Server.Envir;
 using Server.WebApi;
 using System.Reflection;
+using Serilog;
+
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Debug()
+    .WriteTo.Console(outputTemplate: "[{Timestamp:yyyy-MM-dd HH:mm:ss}] [{Level}] {Message}{NewLine}{Exception}")
+    .WriteTo.File("./datas/logs/server-.log",
+        rollingInterval: RollingInterval.Day,
+        retainedFileCountLimit: 30,
+        outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level}] {Message:lj}{NewLine}{Exception}")
+    .CreateLogger();
 
 ConfigReader.Load();
 

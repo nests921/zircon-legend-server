@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using Library;
 using Library.ContentSafe.SensitiveWord;
+using Serilog;
 
 namespace Server.Envir
 {
@@ -23,15 +24,19 @@ namespace Server.Envir
         /// </summary>
         public static void Log(string log, bool hardLog = true)
         {
+            // 控制台输出依然使用原有的 DisplayLogs 队列
             DateTime now = Time.Now.ToLocalTime();
-
-            log = $"[{now:yyyy-MM-dd HH:mm:ss}]: {log}";
+            string formatted = $"[{now:yyyy-MM-dd HH:mm:ss}]: {log}";
 
             if (DisplayLogs.Count < ServerConstants.MaxDisplayLogs)
-                DisplayLogs.Enqueue(log);
+                DisplayLogs.Enqueue(formatted);
 
-            if (hardLog && Logs.Count < ServerConstants.MaxFileLogs)
-                Logs.Enqueue(log);
+            if (hardLog)
+            {
+                Serilog.Log.Information("{Message}", log);  // 结构化日志
+                if (Logs.Count < ServerConstants.MaxFileLogs)
+                    Logs.Enqueue(formatted);
+            }
         }
 
         /// <summary>
