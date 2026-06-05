@@ -851,6 +851,7 @@ namespace Zircon.Server.Models
             ApplyServerBuff();
             ApplyCastleBuff();
             ApplyGuildBuff();
+            ApplyFactionBuff();
             ApplyObserverBuff();
             
             PauseBuffs();
@@ -1385,6 +1386,7 @@ namespace Zircon.Server.Models
                 BuffRemove(BuffType.Veteran);
 
             ApplyGuildBuff();
+            ApplyFactionBuff();
         }
 
         public void RefreshWeight()
@@ -3751,6 +3753,7 @@ namespace Zircon.Server.Models
 
             ApplyCastleBuff();
             ApplyGuildBuff();
+            ApplyFactionBuff();
         }
 
         #endregion

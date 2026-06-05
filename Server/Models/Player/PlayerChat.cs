@@ -9,6 +9,7 @@ using Library.Network;
 using Library.Network.ServerPackets;
 using Library.SystemModels;
 using MirDB;
+using Server.Commands;
 using Server.DBModels;
 using Server.Envir;
 using System.Collections.ObjectModel;
@@ -1027,6 +1028,37 @@ namespace Zircon.Server.Models
                     case "假人重载":
                         if (Character.Account.Identify < AccountIdentity.Operator) return;
                         Zircon.Server.Models.Bots.BotCommands.Reload(this);
+                        break;
+
+                    // ====== 阵营系统命令 ======
+                    case "FACTION":
+                    case "阵营":
+                        FactionCommands.Info(this);
+                        break;
+                    case "FACTION_JOIN":
+                    case "加入阵营":
+                        FactionCommands.Join(this, parts);
+                        break;
+                    case "FACTION_LEAVE":
+                    case "退出阵营":
+                        if (parts.Length > 1 && Character.Account.Identify >= AccountIdentity.Admin)
+                        {
+                            // GM 强制踢出某玩家
+                            var targetPlayer = SEnvir.GetPlayerByCharacter(parts[1]);
+                            if (targetPlayer != null)
+                                FactionCommands.Leave(targetPlayer);
+                            else
+                                Connection.ReceiveChat($"找不到在线角色: {parts[1]}", MessageType.System);
+                        }
+                        else
+                        {
+                            FactionCommands.Leave(this);
+                        }
+                        break;
+                    case "FACTION_REP":
+                    case "阵营声望":
+                        if (Character.Account.Identify < AccountIdentity.Admin) return;
+                        FactionCommands.SetReputation(this, parts);
                         break;
                 }
             }
