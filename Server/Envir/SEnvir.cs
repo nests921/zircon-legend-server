@@ -26,6 +26,7 @@ using System.Reflection.PortableExecutable;
 using Library.ContentSafe.SensitiveWord;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Server.Envir.MapZone;
 
 namespace Server.Envir
 {
@@ -442,6 +443,15 @@ namespace Server.Envir
 
             #endregion
 
+            // TODO: 初始化 MapZone 分区，将地图均匀分配到各 Zone
+            MapInfo[] mapInfos = new MapInfo[Maps.Count];
+            int mapIdx = 0;
+            foreach (var pair in Maps)
+                mapInfos[mapIdx++] = pair.Key;
+            MapZoneManager.Initialize(mapInfos);
+            foreach (var pair in Maps)
+                MapZoneManager.AssignMap(pair.Value);
+
             foreach (Map map in Maps.Values)
                 map.Setup();
 
@@ -666,6 +676,9 @@ namespace Server.Envir
             DateTime DBTime = Now + Config.DBSaveDelay;
 
             StartEnvir();
+            // TODO: 启动 MapZone 多线程分区（各 Zone 独立线程运行）
+            // 当前主循环仍保持全量处理，后续将逐步将玩家/怪物处理迁移至 Zone 线程
+            MapZoneManager.StartAll();
             NetworkService.Start();
             WebServerService.Start();
 
@@ -961,6 +974,8 @@ namespace Server.Envir
             }
 
             WebServerService.Stop();
+            // TODO: 关闭所有 MapZone 线程
+            MapZoneManager.Shutdown();
             NetworkService.Stop();
 
             while (DatabaseService.Saving) Thread.Sleep(1);
