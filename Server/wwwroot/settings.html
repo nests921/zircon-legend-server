@@ -891,7 +891,10 @@
           await api.put(`/api/admin/config/${encodeURIComponent(key)}`, { value: String(value ?? '') });
         }
 
-        alert('配置保存成功！部分配置需要重启服务器才能生效。');
+        // 持久化到 Server.ini
+        await api.post('/api/admin/config/save');
+
+        alert('配置已保存并持久化！部分配置需要重启服务器才能生效。');
         originalData = JSON.parse(JSON.stringify(configData));
         modifiedKeys.clear();
         renderConfigCards();
