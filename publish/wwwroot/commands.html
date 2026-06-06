@@ -416,13 +416,13 @@
             <td>${levelNames[minLvl] || minLvl}</td>
             <td>
               <label class="cmd-toggle">
-                <input type="checkbox" ${enabled ? 'checked' : ''} onchange="toggleCmd('${escapeHtml(cmdId)}', this.checked)">
+                <input type="checkbox" ${enabled ? 'checked' : ''} data-cmd="${escapeHtml(cmdId)}" onchange="toggleCmd(this.dataset.cmd, this.checked)">
                 <span class="slider"></span>
               </label>
             </td>
             <td><span style="font-family: var(--font-mono); font-size: 0.85rem;">${uses}</span></td>
             <td>
-              <button class="btn btn-ghost btn-sm" onclick="showCmdDetail('${escapeHtml(cmdId)}')">详情</button>
+              <button class="btn btn-ghost btn-sm" data-cmd="${escapeHtml(cmdId)}" onclick="showCmdDetail(this.dataset.cmd)">详情</button>
             </td>
           </tr>`;
         });
