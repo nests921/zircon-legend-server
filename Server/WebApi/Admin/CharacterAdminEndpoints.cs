@@ -140,8 +140,8 @@ namespace Server.WebApi.Admin
                         Flags = item.Flags.ToString()
                     };
 
-                    // 根据 Slot 判断是否为装备（装备格通常在 0-29 之间，背包从 40+ 开始）
-                    if (item.Slot < 40)
+                    // 装备槽位 >= 40，背包槽位 < 40
+                    if (item.Slot >= 40)
                         equipment.Add(dto);
                     else
                         inventory.Add(dto);

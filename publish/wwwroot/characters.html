@@ -356,13 +356,15 @@
           <button class="detail-tab-btn" data-tab="equip" onclick="switchDetailTab('equip')">装备 (<span id="equipCount">0</span>)</button>
           <button class="detail-tab-btn" data-tab="inventory" onclick="switchDetailTab('inventory')">背包 (<span id="invCount">0</span>)</button>
           <button class="detail-tab-btn" data-tab="skills" onclick="switchDetailTab('skills')">技能 (<span id="skillCount">0</span>)</button>
-          <button class="detail-tab-btn" data-tab="stats" onclick="switchDetailTab('stats')">修炼</button>
+          <button class="detail-tab-btn" data-tab="stats" onclick="switchDetailTab('stats')">属性</button>
+          <button class="detail-tab-btn" data-tab="training" onclick="switchDetailTab('training')">修炼</button>
         </div>
         <div id="detailTabBasic" class="detail-tab-content active"></div>
         <div id="detailTabEquip" class="detail-tab-content"></div>
         <div id="detailTabInventory" class="detail-tab-content"></div>
         <div id="detailTabSkills" class="detail-tab-content"></div>
         <div id="detailTabStats" class="detail-tab-content"></div>
+        <div id="detailTabTraining" class="detail-tab-content"></div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" onclick="hideCharacterDetail()">关闭</button>
@@ -500,7 +502,7 @@
       color: var(--primary);
       border-bottom-color: var(--primary);
     }
-    .detail-tab-content { display: none; }
+    .detail-tab-content { display: none; max-height: 350px; overflow-y: auto; }
     .detail-tab-content.active { display: block; }
     .detail-grid {
       display: grid;
@@ -927,9 +929,23 @@
           });
           html += '</div>';
           html += '<div style="margin-top:0.75rem;"><button class="btn btn-primary btn-sm" onclick="saveStats(\'' + escapeHtml(data.name) + '\')">保存修炼</button></div>';
-          document.getElementById('detailTabStats').innerHTML = html;
+          document.getElementById('detailTabTraining').innerHTML = html;
+
+          // 属性 Tab — 只读显示
+          if (data.stats && data.stats.length > 0) {
+            var statsHtml = '<div class="stats-grid">';
+            data.stats.forEach(function(s) {
+              var cn = statNameMap[s.statName] || s.statName;
+              statsHtml += '<div class="stat-item"><span class="stat-name">' + cn + '</span><span class="stat-value">' + s.value + '</span></div>';
+            });
+            statsHtml += '</div>';
+            document.getElementById('detailTabStats').innerHTML = statsHtml;
+          } else {
+            document.getElementById('detailTabStats').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">暂无属性数据</p>';
+          }
         } else {
-          document.getElementById('detailTabStats').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">暂无修炼数据</p>';
+          document.getElementById('detailTabTraining').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">角色离线，无法编辑修炼</p>';
+          document.getElementById('detailTabStats').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">暂无属性数据</p>';
         }
 
         switchDetailTab('basic');
@@ -956,6 +972,18 @@
     function getSlotIcon(slot) {
       var map = {0:'⚔️',1:'👕',2:'🪖',3:'🔥',4:'📿',5:'🧤',6:'🧤',7:'💍',8:'💍',9:'🔗',10:'👢'};
       return map[slot] || '📦';
+    }
+
+    // 属性名中文映射
+    var statNameMap = { Health:'HP',Mana:'MP',MinDC:'最小攻击',MaxDC:'最大攻击',MinMC:'最小魔法',MaxMC:'最大魔法',
+      MinSC:'最小道术',MaxSC:'最大道术',MinAC:'最小防御',MaxAC:'最大防御',MinMR:'最小魔防',MaxMR:'最大魔防',
+      Accuracy:'准确',Agility:'敏捷',AttackSpeed:'攻速',Luck:'幸运',CriticalChance:'暴击率',CriticalDamage:'暴击伤害',
+      DamageReduction:'伤害减免',DamageAdd:'伤害加成',LifeSteal:'生命偷取',BagWeight:'负重',Comfort:'舒适度' };
+
+    // 装备槽位图标
+    function getSlotIcon(s) {
+      var icons = {0:'⚔️',1:'👕',2:'🪖',3:'📿',4:'💍',5:'💍',6:'💎',7:'🎗️',8:'🥾',9:'🔮',10:'🔥'};
+      return icons[s] || '📦';
     }
 
     // 修炼属性调整
