@@ -475,11 +475,11 @@
 
     async function loadCharacters() {
       try {
-        let url = `/api/characters?page=${currentPage}&pageSize=20`;
+        const params = { page: currentPage, pageSize: 20 };
         if (searchQuery) {
-          url += `&search=${encodeURIComponent(searchQuery)}`;
+          params.search = searchQuery;
         }
-        const data = await api.get(url);
+        const data = await api.getCharacters(params);
         document.getElementById('totalCount').textContent = `(共 ${data.total} 个)`;
         renderCharacters(data.characters || []);
         renderPagination(data.page, data.totalPages);
@@ -602,7 +602,7 @@
       }
 
       try {
-        await api.put(`/api/characters/${encodeURIComponent(charName)}/level`, { level: newLevel });
+        await api.post(`/api/admin/characters/${encodeURIComponent(charName)}/level`, { level: newLevel });
         alert(`角色 "${charName}" 等级已调整为 ${newLevel}`);
         hideLevelModal();
         await loadCharacters();

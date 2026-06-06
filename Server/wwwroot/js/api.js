@@ -512,10 +512,58 @@ const api = {
 
   /**
    * 获取技能列表
+   * @param {object} params - 分页/搜索参数
    * @returns {Promise<object>}
    */
-  async getSkills() {
-    return this.get('/api/admin/skills');
+  async getSkills(params = {}) {
+    return this.get('/api/admin/skills', params);
+  },
+
+  // ====================================
+  // 账号管理
+  // ====================================
+
+  /**
+   * 获取账号列表（分页/搜索）
+   * @param {object} params - 分页/搜索参数
+   * @returns {Promise<object>}
+   */
+  async getAccounts(params = {}) {
+    return this.get('/api/admin/accounts', params);
+  },
+
+  // ====================================
+  // 角色管理
+  // ====================================
+
+  /**
+   * 获取角色列表（分页/搜索）
+   * @param {object} params - 分页/搜索参数
+   * @returns {Promise<object>}
+   */
+  async getCharacters(params = {}) {
+    return this.get('/api/admin/characters', params);
+  },
+
+  // ====================================
+  // 日志管理
+  // ====================================
+
+  /**
+   * 获取系统日志
+   * @param {number} lines - 获取的行数
+   * @returns {Promise<object>}
+   */
+  async getLogs(lines = 100) {
+    return this.get('/api/admin/logs', { lines });
+  },
+
+  /**
+   * 清空日志
+   * @returns {Promise<object>}
+   */
+  async clearLogs() {
+    return this.delete('/api/admin/logs');
   },
 
   // ====================================

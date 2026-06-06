@@ -303,8 +303,8 @@
 
     async function loadMagics() {
       try {
-        const data = await api.get('/api/game/magics');
-        allMagics = data.magics || [];
+        const data = await api.get('/api/admin/skills');
+        allMagics = data.skills || [];
         document.getElementById('totalMagics').textContent = data.total || 0;
         document.getElementById('warriorCount').textContent = allMagics.filter(m => m.class === 'Warrior').length;
         document.getElementById('wizardCount').textContent = allMagics.filter(m => m.class === 'Wizard').length;
@@ -376,7 +376,7 @@
     // Edit Modal
     async function openEditModal(index) {
       try {
-        const magic = await api.get(`/api/game/magics/${index}`);
+        const magic = await api.get(`/api/admin/skills/${index}`);
         document.getElementById('editIndex').value = magic.index;
         document.getElementById('editName').value = magic.name || '';
         document.getElementById('editClass').value = classNameMap[magic.class] || magic.class;

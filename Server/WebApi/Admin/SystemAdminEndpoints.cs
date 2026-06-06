@@ -1,3 +1,6 @@
+using System.Security.Claims;
+using System.Text.Json;
+using MoonSharp.Interpreter;
 using Server.Commands;
 using Server.Database;
 using Server.Envir;
@@ -148,6 +151,36 @@ namespace Server.WebApi.Admin
                 return Results.Ok(new { success = true, message = "保存成功" });
             });
 
+            // Lua 语法检查
+            scriptGroup.MapPost("/check", async (HttpRequest req) =>
+            {
+                using var reader = new StreamReader(req.Body);
+                var json = await reader.ReadToEndAsync();
+                var body = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
+
+                if (body == null || !body.TryGetValue("content", out var code) || string.IsNullOrWhiteSpace(code))
+                    return Results.BadRequest(new { success = false, message = "缺少 content 字段" });
+
+                try
+                {
+                    var script = new Script(CoreModules.Preset_Complete);
+                    script.DoString(code);
+                    return Results.Ok(new { success = true, message = "语法检查通过" });
+                }
+                catch (SyntaxErrorException ex)
+                {
+                    return Results.Ok(new
+                    {
+                        success = false,
+                        message = $"语法错误: {ex.DecoratedMessage ?? ex.Message}"
+                    });
+                }
+                catch (Exception ex)
+                {
+                    return Results.Ok(new { success = false, message = $"检查失败: {ex.Message}" });
+                }
+            });
+
             // 数据库管理
             var dbGroup = app.MapGroup("/api/admin/database")
                 .RequireAuthorization(p => p.RequireRole("SuperAdmin"));
@@ -248,8 +281,44 @@ namespace Server.WebApi.Admin
                         .ToDictionary(g => g.Key, g => g.Count())
                 });
             });
-            botGroup.MapPost("/count", (HttpRequest req) => { return Results.Ok(new { success = true }); });
-            botGroup.MapPost("/auto", (HttpRequest req) => { return Results.Ok(new { success = true }); });
+            botGroup.MapPost("/count", async (HttpRequest req) =>
+            {
+                using var reader = new StreamReader(req.Body);
+                var json = await reader.ReadToEndAsync();
+                var body = JsonSerializer.Deserialize<Dictionary<string, int>>(json);
+
+                if (body == null || !body.TryGetValue("count", out int count))
+                    return Results.BadRequest(new { success = false, message = "缺少 count 参数" });
+
+                BotManager.SetTargetCount(count);
+                LogService.Log($"[AdminAPI] 假人数量已设置为 {count}");
+                return Results.Ok(new
+                {
+                    success = true,
+                    message = $"假人数量已设置为 {count}",
+                    count = BotManager.TargetCount,
+                    actual = BotManager.ActiveBots.Count
+                });
+            });
+
+            botGroup.MapPost("/auto", async (HttpRequest req) =>
+            {
+                using var reader = new StreamReader(req.Body);
+                var json = await reader.ReadToEndAsync();
+                var body = JsonSerializer.Deserialize<Dictionary<string, bool>>(json);
+
+                if (body == null || !body.TryGetValue("enabled", out bool enabled))
+                    return Results.BadRequest(new { success = false, message = "缺少 enabled 参数" });
+
+                BotManager.SetAutoScale(enabled);
+                LogService.Log($"[AdminAPI] 假人自动调节已{(enabled ? "开启" : "关闭")}");
+                return Results.Ok(new
+                {
+                    success = true,
+                    message = $"假人自动调节已{(enabled ? "开启" : "关闭")}",
+                    enabled = BotManager.AutoScale
+                });
+            });
 
             // 阵营管理
             var factionGroup = app.MapGroup("/api/admin/factions")
@@ -301,6 +370,31 @@ namespace Server.WebApi.Admin
                     .Select(h => new { id = h.HeroId, name = h.Name, className = h.Class.ToString(), minLevel = h.RecruitCondition.RequiredLevel })
                     .ToList();
                 return Results.Ok(new { success = true, heroes });
+            });
+
+            // 日志管理
+            var logGroup = app.MapGroup("/api/admin/logs")
+                .RequireAuthorization(p => p.RequireRole("Admin", "SuperAdmin"));
+
+            logGroup.MapGet("/", (int lines = 100) =>
+            {
+                if (lines < 1) lines = 1;
+                if (lines > 1000) lines = 1000;
+
+                var allLogs = LogService.DisplayLogs.ToArray();
+                var result = allLogs.TakeLast(lines).ToList();
+
+                return Results.Ok(new { success = true, total = result.Count, logs = result });
+            });
+
+            logGroup.MapDelete("/", () =>
+            {
+                // 清空日志队列
+                while (!LogService.DisplayLogs.IsEmpty)
+                    LogService.DisplayLogs.TryDequeue(out _);
+
+                LogService.Log("[AdminAPI] 日志已清空");
+                return Results.Ok(new { success = true, message = "日志已清空" });
             });
         }
     }

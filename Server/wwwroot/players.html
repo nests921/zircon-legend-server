@@ -296,7 +296,7 @@
                     <th>等级</th>
                     <th>职业</th>
                     <th>当前地图</th>
-                    <th>在线时长</th>
+                    <th>最后登录</th>
                     <th>操作</th>
                   </tr>
                 </thead>
@@ -307,6 +307,8 @@
                 </tbody>
               </table>
             </div>
+            <!-- 分页 -->
+            <div id="pagination" class="pagination" style="margin-top: 1rem;"></div>
           </div>
         </div>
       </div>
@@ -334,6 +336,37 @@
       outline: none;
       border-color: var(--primary);
     }
+    .pagination {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .pagination button {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border-color);
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .pagination button:hover {
+      background: var(--bg-secondary);
+    }
+    .pagination button.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+    .pagination button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-group {
+      display: flex;
+      gap: 0.25rem;
+    }
+    .btn-info { background: #3b82f6; color: white; border-color: #3b82f6; }
+    .btn-info:hover { background: #2563eb; border-color: #2563eb; }
   </style>
 
   <script src="js/theme.js"></script>
@@ -351,6 +384,8 @@
     // 保存完整玩家列表用于搜索
     let allPlayers = [];
     let searchQuery = '';
+    let currentPage = 1;
+    let totalPlayers = 0;
 
     document.addEventListener('DOMContentLoaded', async () => {
       if (!checkAuth()) {
@@ -359,7 +394,7 @@
       }
       loadUserInfo();
       await loadPlayers();
-      setInterval(loadPlayers, 10000);
+      setInterval(loadPlayers, 30000);
     });
 
     function loadUserInfo() {
@@ -378,40 +413,40 @@
     }
 
     function doSearch() {
-      searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
-      renderPlayers(filterPlayers(allPlayers));
+      searchQuery = document.getElementById('searchInput').value.trim();
+      currentPage = 1;
+      loadPlayers();
     }
 
     function resetSearch() {
       document.getElementById('searchInput').value = '';
       searchQuery = '';
-      renderPlayers(allPlayers);
-    }
-
-    function filterPlayers(players) {
-      if (!searchQuery) return players;
-      return players.filter(player => {
-        const charName = (player.characterName || '').toLowerCase();
-        const email = (player.accountEmail || '').toLowerCase();
-        const classEn = (player.class || '').toLowerCase();
-        const classCn = classNameMap[player.class] || '';
-        return charName.includes(searchQuery) ||
-               email.includes(searchQuery) ||
-               classEn.includes(searchQuery) ||
-               classCn.includes(searchQuery);
-      });
+      currentPage = 1;
+      loadPlayers();
     }
 
     function getClassName(classEn) {
-      return classNameMap[classEn] || classEn;
+      return classNameMap[classEn] || classEn || '未知';
     }
 
     async function loadPlayers() {
       try {
-        const data = await api.getOnlinePlayers();
-        document.getElementById('onlineCount').textContent = data.total || 0;
+        // 加载在线玩家数
+        const onlineData = await api.getOnlinePlayers();
+        document.getElementById('onlineCount').textContent = onlineData.players ? onlineData.players.length : 0;
+      } catch (error) {
+        console.error('加载在线玩家数失败:', error);
+      }
+
+      // 加载所有玩家列表（分页）
+      try {
+        const params = { page: currentPage, pageSize: 20 };
+        if (searchQuery) params.search = searchQuery;
+        const data = await api.get('/api/admin/players', params);
         allPlayers = data.players || [];
-        renderPlayers(filterPlayers(allPlayers));
+        totalPlayers = data.total || 0;
+        renderPlayers(allPlayers);
+        renderPagination();
       } catch (error) {
         console.error('加载玩家列表失败:', error);
         document.getElementById('playersTable').innerHTML =
@@ -421,38 +456,87 @@
 
     function renderPlayers(players) {
       const tbody = document.getElementById('playersTable');
-      const filterCountEl = document.getElementById('filterCount');
-
-      // 显示过滤结果数量
-      if (searchQuery && allPlayers.length > 0) {
-        filterCountEl.textContent = `显示 ${players.length} / ${allPlayers.length}`;
-      } else {
-        filterCountEl.textContent = '';
-      }
 
       if (players.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-tertiary);">${searchQuery ? '未找到匹配的玩家' : '暂无在线玩家'}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-tertiary);">${searchQuery ? '未找到匹配的玩家' : '暂无玩家数据'}</td></tr>`;
         return;
       }
 
       tbody.innerHTML = players.map(player => `
         <tr>
-          <td><strong>${escapeHtml(player.characterName)}</strong></td>
-          <td><a href="accounts.html?search=${encodeURIComponent(player.accountEmail)}" class="account-link">${escapeHtml(player.accountEmail)}</a></td>
+          <td><strong>${escapeHtml(player.name)}</strong></td>
+          <td>${player.accountEmail ? `<a href="accounts.html?search=${encodeURIComponent(player.accountEmail)}" class="account-link">${escapeHtml(player.accountEmail)}</a>` : '-'}</td>
           <td>${player.level}</td>
-          <td><span class="badge badge-primary">${getClassName(player.class)}</span></td>
-          <td>${escapeHtml(player.mapName)}</td>
-          <td>${formatOnlineTime(player.onlineTime)}</td>
+          <td><span class="badge badge-primary">${getClassName(player.className || player.class)}</span></td>
+          <td>${escapeHtml(player.map || '-')}</td>
+          <td>${player.onlineTime ? formatOnlineTime(player.onlineTime) : (player.lastLogin ? formatDate(player.lastLogin) : '-')}</td>
           <td>
-            <button class="btn btn-error btn-sm" onclick="kickPlayer('${escapeHtml(player.characterName)}')">
-              踢出
-            </button>
+            <div class="btn-group">
+              <button class="btn btn-error btn-sm" onclick="kickPlayer('${escapeHtml(player.name)}')" title="踢出">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <polyline points="16 17 21 12 16 7"></polyline>
+                  <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+              </button>
+              <button class="btn btn-warning btn-sm" onclick="banPlayer('${escapeHtml(player.name)}')" title="封禁">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                </svg>
+              </button>
+              <button class="btn btn-info btn-sm" onclick="unbanPlayer('${escapeHtml(player.name)}')" title="解封">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </button>
+              <button class="btn btn-success btn-sm" onclick="giveItem('${escapeHtml(player.name)}')" title="发物品">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 12v10H4V12"></path>
+                  <path d="M2 7h20v5H2z"></path>
+                  <path d="M12 22V7"></path>
+                  <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+                  <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+                </svg>
+              </button>
+            </div>
           </td>
         </tr>
       `).join('');
     }
 
+    function renderPagination() {
+      const container = document.getElementById('pagination');
+      if (!container) return;
+      const totalPages = Math.max(1, Math.ceil(totalPlayers / 20));
+      if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+      }
+
+      let html = '';
+      html += `<button onclick="goToPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>上一页</button>`;
+
+      for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+          html += `<button class="${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+        } else if (i === currentPage - 3 || i === currentPage + 3) {
+          html += `<span style="padding: 0.5rem;">...</span>`;
+        }
+      }
+
+      html += `<button onclick="goToPage(${currentPage + 1})" ${currentPage >= totalPages ? 'disabled' : ''}>下一页</button>`;
+      container.innerHTML = html;
+    }
+
+    function goToPage(page) {
+      if (page < 1) return;
+      currentPage = page;
+      loadPlayers();
+    }
+
     function formatOnlineTime(minutes) {
+      if (!minutes || minutes < 0) return '-';
       if (minutes < 60) {
         return Math.round(minutes) + ' 分钟';
       }
@@ -461,15 +545,64 @@
       return `${hours} 小时 ${mins} 分钟`;
     }
 
+    function formatDate(dateStr) {
+      if (!dateStr) return '-';
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('zh-CN') + ' ' + date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    }
+
     async function kickPlayer(name) {
       if (!confirm(`确定要踢出玩家 "${name}" 吗？`)) {
         return;
       }
-
       try {
         await api.post(`/api/admin/players/${encodeURIComponent(name)}/kick`);
         alert(`已踢出玩家 "${name}"`);
         await loadPlayers();
+      } catch (error) {
+        alert('操作失败: ' + error.message);
+      }
+    }
+
+    async function banPlayer(name) {
+      const duration = prompt('请输入封禁时长（秒），默认3600秒（1小时）:', '3600');
+      if (duration === null) return;
+      const durationNum = parseInt(duration);
+      if (isNaN(durationNum) || durationNum <= 0) {
+        alert('请输入有效的封禁时长');
+        return;
+      }
+      try {
+        await api.post(`/api/admin/players/${encodeURIComponent(name)}/ban`, { duration: durationNum });
+        alert(`已封禁玩家 "${name}"`);
+      } catch (error) {
+        alert('操作失败: ' + error.message);
+      }
+    }
+
+    async function unbanPlayer(name) {
+      if (!confirm(`确定要解封玩家 "${name}" 吗？`)) return;
+      try {
+        await api.post(`/api/admin/players/${encodeURIComponent(name)}/unban`);
+        alert(`已解封玩家 "${name}"`);
+      } catch (error) {
+        alert('操作失败: ' + error.message);
+      }
+    }
+
+    async function giveItem(name) {
+      const itemName = prompt('输入物品名称:');
+      if (!itemName) return;
+      const count = prompt('输入数量:', '1');
+      if (!count) return;
+      const countNum = parseInt(count);
+      if (isNaN(countNum) || countNum <= 0) {
+        alert('请输入有效的数量');
+        return;
+      }
+      try {
+        await api.post(`/api/admin/players/${encodeURIComponent(name)}/giveitem`, { itemName, count: countNum });
+        alert(`已给予 "${name}" ${countNum} 个 ${itemName}`);
       } catch (error) {
         alert('操作失败: ' + error.message);
       }

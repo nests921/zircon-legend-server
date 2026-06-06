@@ -774,14 +774,13 @@
 
     async function loadMonsters() {
       try {
-        let url = `/api/game/monsters?page=${currentPage}&pageSize=${pageSize}`;
+        const params = { page: currentPage, pageSize };
         if (searchQuery) {
-          url += `&search=${encodeURIComponent(searchQuery)}`;
+          params.search = searchQuery;
         }
-
-        const data = await api.get(url);
+        const data = await api.getMonsters(params);
         totalMonsters = data.total || 0;
-        totalPages = data.totalPages || 0;
+        totalPages = Math.ceil(totalMonsters / pageSize);
 
         // Count bosses
         const monsters = data.monsters || [];
@@ -905,7 +904,7 @@
     // Edit Modal
     async function openEditModal(index) {
       try {
-        const monster = await api.get(`/api/game/monsters/${index}`);
+        const monster = await api.get(`/api/admin/monsters/${index}`);
 
         document.getElementById('editIndex').value = monster.index;
         document.getElementById('editName').value = monster.name;
@@ -948,7 +947,7 @@
       };
 
       try {
-        const result = await api.put(`/api/game/monsters/${index}`, request);
+        const result = await api.put(`/api/admin/monsters/${index}`, request);
         alert(result.message || '保存成功');
         closeEditModal();
         loadMonsters();

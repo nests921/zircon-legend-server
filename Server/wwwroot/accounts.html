@@ -552,11 +552,11 @@
 
     async function loadAccounts() {
       try {
-        let url = `/api/accounts?page=${currentPage}&pageSize=20`;
+        const params = { page: currentPage, pageSize: 20 };
         if (searchQuery) {
-          url += `&search=${encodeURIComponent(searchQuery)}`;
+          params.search = searchQuery;
         }
-        const data = await api.get(url);
+        const data = await api.getAccounts(params);
         document.getElementById('totalCount').textContent = `(共 ${data.total} 个)`;
         renderAccounts(data.accounts || []);
         renderPagination(data.page, data.totalPages);
@@ -680,7 +680,7 @@
       }
 
       try {
-        await api.post('/api/accounts', { email, password, identity });
+        await api.post('/api/admin/accounts', { email, password, identity });
         alert('账号创建成功');
         hideCreateModal();
         await loadAccounts();
@@ -690,11 +690,10 @@
     }
 
     async function banAccount(email) {
-      const reason = prompt('请输入封禁原因:');
-      if (reason === null) return;
+      if (!confirm(`确定要封禁账号 "${email}" 吗？`)) return;
 
       try {
-        await api.put(`/api/accounts/${encodeURIComponent(email)}/ban`, { reason });
+        await api.post(`/api/admin/accounts/${encodeURIComponent(email)}/ban`);
         alert('账号已封禁');
         await loadAccounts();
       } catch (error) {
@@ -706,7 +705,7 @@
       if (!confirm(`确定要解封账号 "${email}" 吗？`)) return;
 
       try {
-        await api.put(`/api/accounts/${encodeURIComponent(email)}/unban`);
+        await api.post(`/api/admin/accounts/${encodeURIComponent(email)}/unban`);
         alert('账号已解封');
         await loadAccounts();
       } catch (error) {
@@ -730,7 +729,7 @@
       const identity = document.getElementById('identitySelect').value;
 
       try {
-        await api.put(`/api/accounts/${encodeURIComponent(email)}/identity`, { identity });
+        await api.put(`/api/admin/accounts/${encodeURIComponent(email)}/identity`, { identity });
         alert('权限调整成功');
         hideIdentityModal();
         await loadAccounts();
@@ -767,7 +766,7 @@
       }
 
       try {
-        await api.put(`/api/accounts/${encodeURIComponent(email)}/reset-password`, { newPassword });
+        await api.post(`/api/admin/accounts/${encodeURIComponent(email)}/reset-password`, { newPassword });
         alert('密码重置成功');
         hidePasswordModal();
       } catch (error) {

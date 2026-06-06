@@ -671,7 +671,7 @@
         <tr>
           <td>${escapeHtml(player.name)}</td>
           <td>${player.level}</td>
-          <td><span class="badge badge-primary">${getClassName(player.class)}</span></td>
+          <td><span class="badge badge-primary">${getClassName(player.className || player.class)}</span></td>
           <td>${escapeHtml(player.map)}</td>
         </tr>
       `).join('');

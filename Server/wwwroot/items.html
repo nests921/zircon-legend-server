@@ -780,10 +780,10 @@
       try {
         // Load all enum data in parallel
         const [types, reqTypes, reqClasses, rarities] = await Promise.all([
-          api.get('/api/game/items/types'),
-          api.get('/api/game/items/required-types'),
-          api.get('/api/game/items/required-classes'),
-          api.get('/api/game/items/rarities')
+          api.get('/api/admin/items/types'),
+          api.get('/api/admin/items/required-types'),
+          api.get('/api/admin/items/required-classes'),
+          api.get('/api/admin/items/rarities')
         ]);
 
         // Build maps
@@ -834,14 +834,13 @@
 
     async function loadItems() {
       try {
-        let url = `/api/game/items?page=${currentPage}&pageSize=${pageSize}`;
+        const params = { page: currentPage, pageSize };
         if (searchQuery) {
-          url += `&search=${encodeURIComponent(searchQuery)}`;
+          params.search = searchQuery;
         }
-
-        const data = await api.get(url);
+        const data = await api.getItems(params);
         totalItems = data.total || 0;
-        totalPages = data.totalPages || 0;
+        totalPages = Math.ceil(totalItems / pageSize);
 
         document.getElementById('totalItems').textContent = totalItems.toLocaleString();
         document.getElementById('pageInfo').textContent = `第 ${currentPage} / ${totalPages} 页，共 ${totalItems} 条`;
@@ -970,7 +969,7 @@
     // Edit Modal Functions
     async function openEditModal(index) {
       try {
-        const item = await api.get(`/api/game/items/${index}`);
+        const item = await api.get(`/api/admin/items/${index}`);
 
         document.getElementById('editItemIndex').value = item.index;
         document.getElementById('editItemId').value = item.index;
@@ -1041,7 +1040,7 @@
       };
 
       try {
-        const result = await api.put(`/api/game/items/${index}`, data);
+        const result = await api.put(`/api/admin/items/${index}`, data);
         alert(result.message || '保存成功');
         closeEditModal();
         loadItems();
@@ -1064,19 +1063,17 @@
     }
 
     async function giveItem() {
-      const data = {
-        itemIndex: parseInt(document.getElementById('giveItemIndex').value),
-        characterName: document.getElementById('giveCharacterName').value.trim(),
-        count: parseInt(document.getElementById('giveCount').value) || 1
-      };
+      const characterName = document.getElementById('giveCharacterName').value.trim();
+      const itemName = document.getElementById('giveItemName').value;
+      const count = parseInt(document.getElementById('giveCount').value) || 1;
 
-      if (!data.characterName) {
+      if (!characterName) {
         alert('请输入角色名称');
         return;
       }
 
       try {
-        const result = await api.post('/api/game/items/give', data);
+        const result = await api.post(`/api/admin/players/${encodeURIComponent(characterName)}/giveitem`, { itemName, count });
         alert(result.message || '给予成功');
         closeGiveModal();
       } catch (error) {
