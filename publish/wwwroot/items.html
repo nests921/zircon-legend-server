@@ -778,19 +778,30 @@
 
     async function loadEnumData() {
       try {
-        // Load all enum data in parallel
-        const [types, reqTypes, reqClasses, rarities] = await Promise.all([
-          api.get('/api/admin/items/types'),
-          api.get('/api/admin/items/required-types'),
-          api.get('/api/admin/items/required-classes'),
-          api.get('/api/admin/items/rarities')
-        ]);
-
-        // Build maps
-        types.forEach(t => itemTypeMap[t.value] = t.label);
-        reqTypes.forEach(t => reqTypeMap[t.value] = t.label);
-        reqClasses.forEach(t => reqClassMap[t.value] = t.label);
-        rarities.forEach(t => rarityMap[t.value] = t.label);
+        // 硬编码映射（后端暂未提供枚举API）
+        itemTypeMap = {
+          'Nothing':'无','Weapon':'武器','Armour':'衣服','Helmet':'头盔','Necklace':'项链','Bracelet':'手镯',
+          'Ring':'戒指','Amulet':'护身符','Belt':'腰带','Boots':'靴子','Stone':'宝石','Torch':'火把',
+          'Potion':'药水','Scroll':'卷轴','Book':'技能书','Special':'特殊','Quest':'任务','Food':'食物',
+          'Meat':'肉','Transform':'变身'
+        };
+        reqTypeMap = {
+          'None':'无','Level':'等级','Strength':'力量','Agility':'敏捷','Intelligence':'智力',
+          'Spirit':'精神','Health':'体力','Mana':'法力','Attack':'攻击','Magic':'魔法',
+          'Taoist':'道术','Assassin':'刺客'
+        };
+        reqClassMap = {
+          'All':'全职业','Warrior':'战士','Wizard':'法师','Taoist':'道士','Assassin':'刺客',
+          'WarriorWizard':'战法','WarriorTaoist':'战道','WizardTaoist':'法道'
+        };
+        rarityMap = {
+          'Normal':'普通','Refined':'精良','Elite':'稀有','Superior':'史诗','Legendary':'传说',
+          'Mythical':'神话','Arcane':'奥术','Eternal':'永恒'
+        };
+        const types = Object.entries(itemTypeMap).map(([v,l]) => ({value:v,label:l}));
+        const reqTypes = Object.entries(reqTypeMap).map(([v,l]) => ({value:v,label:l}));
+        const reqClasses = Object.entries(reqClassMap).map(([v,l]) => ({value:v,label:l}));
+        const rarities = Object.entries(rarityMap).map(([v,l]) => ({value:v,label:l}));
 
         // Populate type filter
         const typeFilter = document.getElementById('typeFilter');
