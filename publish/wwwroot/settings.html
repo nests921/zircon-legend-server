@@ -652,9 +652,8 @@
 
         // 适配旧格式: { sections: { Network: { IPAddress: "val" } } }
         configData = {};
-        const apiData = result.success ? (result.data || result.Data) : null;
-        if (apiData && apiData.sections) {
-          for (const [section, items] of Object.entries(apiData.sections)) {
+        if (result.sections) {
+          for (const [section, items] of Object.entries(result.sections)) {
             configData[section] = {};
             for (const item of items) {
               configData[section][item.property] = { value: item.value, displayName: item.displayName || item.property };
