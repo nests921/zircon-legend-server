@@ -53,21 +53,24 @@ namespace Server.WebApi.Admin
 
             var sections = new Dictionary<string, List<ConfigPropertyDto>>();
             const string defaultSection = "General";
+            string currentSection = defaultSection;
 
-            foreach (var prop in properties)
+            // 按属性声明顺序遍历，非静态属性之间的 ConfigSection 持续生效
+            foreach (var prop in properties.OrderBy(p => p.MetadataToken))
             {
                 try
                 {
                     var sectionAttr = prop.GetCustomAttribute<ConfigSection>();
-                    var sectionName = sectionAttr?.Section ?? defaultSection;
+                    if (sectionAttr != null)
+                        currentSection = sectionAttr.Section;
 
-                    if (!sections.ContainsKey(sectionName))
-                        sections[sectionName] = new List<ConfigPropertyDto>();
+                    if (!sections.ContainsKey(currentSection))
+                        sections[currentSection] = new List<ConfigPropertyDto>();
 
                     var value = prop.GetValue(null);
                     var displayName = prop.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? prop.Name;
 
-                    sections[sectionName].Add(new ConfigPropertyDto
+                    sections[currentSection].Add(new ConfigPropertyDto
                     {
                         Property = prop.Name,
                         DisplayName = displayName,
