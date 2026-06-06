@@ -124,6 +124,9 @@ WebSocketStartup.Start();
 // 初始化阵营系统
 Zircon.Server.Models.Factions.FactionManager.Initialize();
 
+// 初始化英雄系统
+Zircon.Server.Models.Heroes.HeroManager.Initialize();
+
 // 初始化可扩展性框架
 Server.Data.Behavior.BehaviorLoader.LoadAll();
 Server.Scripting.LuaNPCEngine.Initialize();
