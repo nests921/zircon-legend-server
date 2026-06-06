@@ -1036,31 +1036,37 @@ namespace Zircon.Server.Models
             switch (action.Type)
             {
                 case ActionType.DelayAttack:
-                    // 兼容元组解包（玩家攻击）和直接引用（怪物攻击）
-                    var target = action.ObjArg is MapObject m ? m
-                        : (action.ObjArg is ValueTuple<object?, object?> t2 ? t2.Item1 as MapObject
-                        : (action.ObjArg is ValueTuple<object?, object?, object?> t3 ? t3.Item1 as MapObject : null));
-                    if (target != null)
-                        Attack(target, action.IntArg1, (Element)action.IntArg2);
+                    // 兼容元组解包（玩家）和直接引用（怪物）
+                    {
+                        var a0 = action.ObjArg;
+                        var target = a0 is MapObject m ? m
+                            : (a0 is ValueTuple<object?, object?> vt2 ? vt2.Item1 as MapObject
+                            : (a0 is ValueTuple<object?, object?, object?> vt3 ? vt3.Item1 as MapObject : null));
+                        if (target != null)
+                            Attack(target, action.IntArg1, (Element)action.IntArg2);
+                    }
                     return;
                 case ActionType.DelayMagic:
-                    switch ((MagicType)action.IntArg1)
                     {
-                        case MagicType.FireWall:
-                            FireWallEnd((Cell)(action.ObjArg is ValueTuple<object?, object?> t1 ? t1.Item1 : action.ObjArg)!);
-                            break;
-                        case MagicType.DragonRepulse:
-                            DragonRepulseEnd((MapObject)(action.ObjArg is ValueTuple<object?, object?> t2 ? t2.Item1 : action.ObjArg)!);
-                            break;
-                        case MagicType.Purification:
-                            Purify((MapObject)(action.ObjArg is ValueTuple<object?, object?> t3 ? t3.Item1 : action.ObjArg)!);
-                            break;
-                        case MagicType.MonsterDeathCloud:
-                            DeathCloudEnd((Cell)(action.ObjArg is ValueTuple<object?, object?> t4 ? t4.Item1 : action.ObjArg)!, action.IntArg2 != 0, new System.Drawing.Point(action.IntArg3 >> 16, action.IntArg3 & 0xFFFF));
-                            break;
-                        case MagicType.Qierbian:
-                            QierbianEnd((Cell)(action.ObjArg is ValueTuple<object?, object?> t5 ? t5.Item1 : action.ObjArg)!, action.IntArg2 != 0, new System.Drawing.Point(action.IntArg3 >> 16, action.IntArg3 & 0xFFFF));
-                            break;
+                        var a1 = action.ObjArg;
+                        switch ((MagicType)action.IntArg1)
+                        {
+                            case MagicType.FireWall:
+                                FireWallEnd((Cell)(a1 is ValueTuple<object?, object?> fw ? fw.Item1 : a1)!);
+                                break;
+                            case MagicType.DragonRepulse:
+                                DragonRepulseEnd((MapObject)(a1 is ValueTuple<object?, object?> dr ? dr.Item1 : a1)!);
+                                break;
+                            case MagicType.Purification:
+                                Purify((MapObject)(a1 is ValueTuple<object?, object?> pu ? pu.Item1 : a1)!);
+                                break;
+                            case MagicType.MonsterDeathCloud:
+                                DeathCloudEnd((Cell)(a1 is ValueTuple<object?, object?> dc ? dc.Item1 : a1)!, action.IntArg2 != 0, new System.Drawing.Point(action.IntArg3 >> 16, action.IntArg3 & 0xFFFF));
+                                break;
+                            case MagicType.Qierbian:
+                                QierbianEnd((Cell)(a1 is ValueTuple<object?, object?> qb ? qb.Item1 : a1)!, action.IntArg2 != 0, new System.Drawing.Point(action.IntArg3 >> 16, action.IntArg3 & 0xFFFF));
+                                break;
+                        }
                     }
                     break;
             }
