@@ -21,7 +21,7 @@
   "attackerSpawn": { "x": 310, "y": 230 },
   "schedules": [
     {
-      "dayOfWeek": "Sunday",
+      "dayOfWeek": 0,
       "hour": 20,
       "minute": 0
     }

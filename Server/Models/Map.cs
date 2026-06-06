@@ -148,7 +148,7 @@ namespace Zircon.Server.Models
                     break;
                 case ObjectType.Monster:
                     MonsterObject mob = (MonsterObject)ob;
-                    if (mob.MonsterInfo.IsBoss)
+                    if (mob.MonsterInfo != null && mob.MonsterInfo.IsBoss)
                         Bosses.Add(mob);
                     break;
             }
