@@ -173,6 +173,7 @@ namespace Server.WebApi
 
             app.MapGet("/health/metrics", () => Results.Ok(new
             {
+                status = "healthy",
                 server = new
                 {
                     uptime = (DateTime.UtcNow - SEnvir.StartTime).TotalSeconds,
