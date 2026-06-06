@@ -382,40 +382,53 @@
         tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-tertiary);">暂无GM命令</td></tr>';
         return;
       }
-      tbody.innerHTML = commands.map(c => {
-        const cmdId = c.id || c.name || c.command;
-        const enabled = c.enabled !== false;
-        const uses = c.usageCount || c.uses || 0;
-        const perm = c.permission || c.permLevel || c.requireIdentity || 'Normal';
-        return `<tr>
-          <td><span class="cmd-name">${escapeHtml(c.name || c.command)}</span></td>
-          <td style="color: var(--text-secondary); font-size: 0.85rem;">${escapeHtml(c.description || c.desc || '-')}</td>
-          <td>
-            <select class="perm-select" onchange="updatePerm('${escapeHtml(cmdId)}', this.value)">
-              ${Object.entries(permLabels).map(([k, v]) =>
-                `<option value="${k}" ${perm === k ? 'selected' : ''}>${v}</option>`
-              ).join('')}
-            </select>
-          </td>
-          <td>
-            <label class="cmd-toggle">
-              <input type="checkbox" ${enabled ? 'checked' : ''} onchange="toggleCmd('${escapeHtml(cmdId)}', this.checked)">
-              <span class="slider"></span>
-            </label>
-          </td>
-          <td>
-            <div class="usage-bar">
-              <span style="font-family: var(--font-mono); font-size: 0.85rem;">${uses}</span>
-              <div class="track"><div class="fill" style="width: ${Math.min(uses / 10 * 100, 100)}%;"></div></div>
-            </div>
-          </td>
-          <td>
-            <button class="btn btn-ghost btn-sm" onclick="showCmdDetail('${escapeHtml(cmdId)}')" data-tooltip="详情">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-            </button>
-          </td>
-        </tr>`;
-      }).join('');
+
+      // 按权限等级分组，展示继承关系
+      const levels = ['SuperAdmin', 'Admin', 'Operator', 'Observer'];
+      const levelNames = { SuperAdmin: '超级管理员', Admin: '管理员', Operator: '运营者', Observer: '监督者' };
+      const levelColors = { SuperAdmin: '#ef4444', Admin: '#f59e0b', Operator: '#10b981', Observer: '#3b82f6' };
+
+      // 每组显示该级别独有的命令（不含下级已显示的）
+      const shown = new Set();
+      let html = '';
+
+      levels.forEach(level => {
+        const levelCmds = commands.filter(c => {
+          const min = c.minLevel || c.permission || c.permLevel || 'Normal';
+          return min === level && !shown.has(c.name || c.command);
+        });
+
+        if (levelCmds.length === 0) return;
+
+        html += `<tr class="level-header"><td colspan="6" style="background:${levelColors[level]}22; color:${levelColors[level]}; font-weight:bold; padding:8px;">
+          👑 ${levelNames[level]} (${levelCmds.length} 个命令) — 继承下级全部权限
+        </td></tr>`;
+
+        levelCmds.forEach(c => {
+          shown.add(c.name || c.command);
+          const cmdId = c.name || c.command;
+          const enabled = c.enabled !== false;
+          const uses = c.usageCount || c.uses || 0;
+          const minLvl = c.minLevel || c.permission || 'Normal';
+          html += `<tr>
+            <td><span class="cmd-name">${escapeHtml(c.name || c.command)}</span></td>
+            <td style="color: var(--text-secondary); font-size: 0.85rem;">${escapeHtml(c.description || c.desc || '-')}</td>
+            <td>${levelNames[minLvl] || minLvl}</td>
+            <td>
+              <label class="cmd-toggle">
+                <input type="checkbox" ${enabled ? 'checked' : ''} onchange="toggleCmd('${escapeHtml(cmdId)}', this.checked)">
+                <span class="slider"></span>
+              </label>
+            </td>
+            <td><span style="font-family: var(--font-mono); font-size: 0.85rem;">${uses}</span></td>
+            <td>
+              <button class="btn btn-ghost btn-sm" onclick="showCmdDetail('${escapeHtml(cmdId)}')">详情</button>
+            </td>
+          </tr>`;
+        });
+      });
+
+      tbody.innerHTML = html;
     }
 
     async function toggleCmd(id, enabled) {
