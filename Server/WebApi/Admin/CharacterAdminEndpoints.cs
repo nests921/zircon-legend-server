@@ -270,7 +270,7 @@ namespace Server.WebApi.Admin
             if (magic == null)
                 return Results.Json(AdminApiResponse.Fail($"技能索引 {request.SkillIndex} 不存在于角色 '{name}'"));
 
-            if (request.Level < 0 || request.Level > 6)
+            if (request.Level < 0 || request.Level > 7)
                 return Results.Json(AdminApiResponse.Fail("技能等级必须在 0-6 之间"));
 
             // 如果角色在线，同步更新 PlayerObject 的技能等级

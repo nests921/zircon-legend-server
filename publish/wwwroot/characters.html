@@ -844,7 +844,7 @@
             '  <thead><tr><th>技能名称</th><th>等级</th><th>操作</th></tr></thead>',
             '  <tbody>' + data.skills.map(function(s) {
               return '<tr><td>' + escapeHtml(s.name) + '</td>'
-                + '<td><input type="number" id="skillLv_' + s.index + '" value="' + s.level + '" min="0" max="6" style="width:60px;padding:2px 4px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-tertiary);color:var(--text-primary);"></td>'
+                + '<td><input type="number" id="skillLv_' + s.index + '" value="' + s.level + '" min="0" max="7" style="width:60px;padding:2px 4px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-tertiary);color:var(--text-primary);"></td>'
                 + '<td><button class="btn btn-primary btn-sm" onclick="updateSkill(\'' + escapeHtml(charName) + '\', ' + s.index + ', parseInt(document.getElementById(\'skillLv_' + s.index + '\').value))">保存</button></td></tr>';
             }).join('') + '</tbody>',
             '</table>'
@@ -888,8 +888,8 @@
 
     // 技能等级更新
     async function updateSkill(charName, skillIndex, level) {
-      if (isNaN(level) || level < 0 || level > 6) {
-        alert('技能等级必须在 0-6 之间');
+      if (isNaN(level) || level < 0 || level > 7) {
+        alert('技能等级必须在 0-7 之间');
         return;
       }
       try {
