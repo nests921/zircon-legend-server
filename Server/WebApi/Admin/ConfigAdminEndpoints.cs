@@ -56,23 +56,32 @@ namespace Server.WebApi.Admin
 
             foreach (var prop in properties)
             {
-                var sectionAttr = prop.GetCustomAttribute<ConfigSection>();
-                var sectionName = sectionAttr?.Section ?? defaultSection;
-
-                if (!sections.ContainsKey(sectionName))
-                    sections[sectionName] = new List<ConfigPropertyDto>();
-
-                var value = prop.GetValue(null);
-                var displayName = prop.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? prop.Name;
-
-                sections[sectionName].Add(new ConfigPropertyDto
+                try
                 {
-                    Property = prop.Name,
-                    DisplayName = displayName,
-                    Value = value?.ToString() ?? "",
-                    Type = prop.PropertyType.Name
-                });
+                    var sectionAttr = prop.GetCustomAttribute<ConfigSection>();
+                    var sectionName = sectionAttr?.Section ?? defaultSection;
+
+                    if (!sections.ContainsKey(sectionName))
+                        sections[sectionName] = new List<ConfigPropertyDto>();
+
+                    var value = prop.GetValue(null);
+                    var displayName = prop.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? prop.Name;
+
+                    sections[sectionName].Add(new ConfigPropertyDto
+                    {
+                        Property = prop.Name,
+                        DisplayName = displayName,
+                        Value = value?.ToString() ?? "",
+                        Type = prop.PropertyType.Name
+                    });
+                }
+                catch (Exception ex)
+                {
+                    LogService.Log($"读取配置属性 [{prop.Name}] 异常: {ex.Message}");
+                }
             }
+
+            LogService.Log($"配置API: 共 {properties.Count} 个属性, {sections.Count} 个分组");
 
             return Results.Json(AdminApiResponse<object>.Ok(new
             {

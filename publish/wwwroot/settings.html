@@ -593,11 +593,13 @@
       const nav = document.getElementById('configNav');
       nav.innerHTML = '';
       let isFirst = true;
-      for (const [section, meta] of Object.entries(configMeta)) {
+      for (const section of Object.keys(configData)) {
+        if (!configData[section] || Object.keys(configData[section]).length === 0) continue;
+        const meta = configMeta[section];
         const btn = document.createElement('button');
         btn.className = 'config-nav-btn' + (isFirst ? ' active' : '');
         btn.dataset.section = section;
-        btn.textContent = meta.name;
+        btn.textContent = meta ? meta.name : section;
         btn.onclick = () => filterBySection(section);
         nav.appendChild(btn);
         isFirst = false;
@@ -641,22 +643,25 @@
       const container = document.getElementById('configContainer');
       container.innerHTML = '';
 
-      for (const [sectionKey, sectionMeta] of Object.entries(configMeta)) {
-        const sectionData = configData[sectionKey];
+      // 先遍历 API 返回的实际数据
+      for (const [sectionKey, sectionData] of Object.entries(configData)) {
         if (!sectionData || Object.keys(sectionData).length === 0) continue;
 
-        // Section title
+        // 从 configMeta 取显示名，没有就用 sectionKey
+        const sectionMeta = configMeta[sectionKey];
+        const sectionName = sectionMeta ? sectionMeta.name : sectionKey;
+        const sectionIcon = sectionMeta ? sectionMeta.icon : '';
+
         const titleDiv = document.createElement('div');
         titleDiv.className = 'config-section-title config-section-group';
         titleDiv.dataset.section = sectionKey;
-        titleDiv.innerHTML = `${sectionMeta.icon} ${sectionMeta.name}`;
+        titleDiv.innerHTML = `${sectionIcon} ${sectionName}`;
         container.appendChild(titleDiv);
 
-        // Config cards — 从API数据中取，configMeta只提供标签
+        // 遍历该 section 的所有属性
         for (const [key, value] of Object.entries(sectionData)) {
-          const meta = (sectionMeta.items && sectionMeta.items[key]) || { label: key, type: 'String', desc: '' };
-
-          const card = createConfigCard(sectionKey, key, meta, value);
+          const itemMeta = (sectionMeta?.items && sectionMeta.items[key]) || { label: key, type: 'String', desc: '' };
+          const card = createConfigCard(sectionKey, key, itemMeta, value);
           card.classList.add('config-section-group');
           card.dataset.section = sectionKey;
           container.appendChild(card);
@@ -681,9 +686,9 @@
       }
 
       // 默认只显示第一个分组
-      const firstSection = Object.keys(configMeta)[0];
-      if (firstSection) {
-        filterBySection(firstSection);
+      const sections = Object.keys(configData).filter(s => configData[s] && Object.keys(configData[s]).length > 0);
+      if (sections.length > 0) {
+        filterBySection(sections[0]);
       }
     }
 
