@@ -56,7 +56,12 @@ namespace Zircon.Server.Models.Bots
             // 加载配置档案
             LoadProfiles();
 
-            LogService.Log($"[假人系统] 初始化完成, 已加载 {_profiles.Count} 个配置档案");
+            // 恢复上次的假人设置
+            LoadSettings();
+            if (TargetCount > 0)
+                SpawnBots(TargetCount);
+
+            LogService.Log($"[假人系统] 初始化完成, 已加载 {_profiles.Count} 个配置档案, 目标数量: {TargetCount}");
         }
 
         /// <summary>从 JSON 文件加载配置档案</summary>
@@ -285,6 +290,7 @@ namespace Zircon.Server.Models.Bots
         {
             TargetCount = Math.Max(0, Math.Min(count, 500));
             AutoScale = false;
+            SaveSettings();
 
             int current = ActiveBots.Count;
             if (current < TargetCount)
@@ -295,6 +301,40 @@ namespace Zircon.Server.Models.Bots
             {
                 DespawnBots(current - TargetCount);
             }
+        }
+
+        /// <summary>设置自动调节模式</summary>
+        public static void SetAutoScale(bool enabled)
+        {
+            AutoScale = enabled;
+            SaveSettings();
+        }
+
+        private static void SaveSettings()
+        {
+            try
+            {
+                var dir = "./datas/bots/";
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(Path.Combine(dir, "settings.json"),
+                    System.Text.Json.JsonSerializer.Serialize(new { TargetCount, AutoScale, BotToPlayerRatio }));
+            }
+            catch { }
+        }
+
+        private static void LoadSettings()
+        {
+            try
+            {
+                var path = "./datas/bots/settings.json";
+                if (!File.Exists(path)) return;
+                var json = File.ReadAllText(path);
+                var settings = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(json);
+                if (settings.TryGetProperty("targetCount", out var tc)) TargetCount = tc.GetInt32();
+                if (settings.TryGetProperty("autoScale", out var auto)) AutoScale = auto.GetBoolean();
+                if (settings.TryGetProperty("botToPlayerRatio", out var ratio)) BotToPlayerRatio = (float)ratio.GetDouble();
+            }
+            catch { }
         }
 
         /// <summary>设置自动调节模式</summary>
