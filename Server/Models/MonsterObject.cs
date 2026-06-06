@@ -1047,19 +1047,19 @@ namespace Zircon.Server.Models
                     switch ((MagicType)action.IntArg1)
                     {
                         case MagicType.FireWall:
-                            FireWallEnd((Cell)(action.ObjArg is ValueTuple<object?, object?> t ? t.Item1 : action.ObjArg)!);
+                            FireWallEnd((Cell)(action.ObjArg is ValueTuple<object?, object?> t1 ? t1.Item1 : action.ObjArg)!);
                             break;
                         case MagicType.DragonRepulse:
-                            DragonRepulseEnd((MapObject)(action.ObjArg is ValueTuple<object?, object?> t ? t.Item1 : action.ObjArg)!);
+                            DragonRepulseEnd((MapObject)(action.ObjArg is ValueTuple<object?, object?> t2 ? t2.Item1 : action.ObjArg)!);
                             break;
                         case MagicType.Purification:
-                            Purify((MapObject)(action.ObjArg is ValueTuple<object?, object?> t ? t.Item1 : action.ObjArg)!);
+                            Purify((MapObject)(action.ObjArg is ValueTuple<object?, object?> t3 ? t3.Item1 : action.ObjArg)!);
                             break;
                         case MagicType.MonsterDeathCloud:
-                            DeathCloudEnd((Cell)(action.ObjArg is ValueTuple<object?, object?> t ? t.Item1 : action.ObjArg)!, action.IntArg2 != 0, new System.Drawing.Point(action.IntArg3 >> 16, action.IntArg3 & 0xFFFF));
+                            DeathCloudEnd((Cell)(action.ObjArg is ValueTuple<object?, object?> t4 ? t4.Item1 : action.ObjArg)!, action.IntArg2 != 0, new System.Drawing.Point(action.IntArg3 >> 16, action.IntArg3 & 0xFFFF));
                             break;
                         case MagicType.Qierbian:
-                            QierbianEnd((Cell)(action.ObjArg is ValueTuple<object?, object?> t ? t.Item1 : action.ObjArg)!, action.IntArg2 != 0, new System.Drawing.Point(action.IntArg3 >> 16, action.IntArg3 & 0xFFFF));
+                            QierbianEnd((Cell)(action.ObjArg is ValueTuple<object?, object?> t5 ? t5.Item1 : action.ObjArg)!, action.IntArg2 != 0, new System.Drawing.Point(action.IntArg3 >> 16, action.IntArg3 & 0xFFFF));
                             break;
                     }
                     break;
