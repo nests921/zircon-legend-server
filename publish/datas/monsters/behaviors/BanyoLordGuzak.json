@@ -1,0 +1,19 @@
+{
+  "MonsterName": "BanyoLordGuzak",
+  "AIType": "Boss",
+  "AttackRange": 3,
+  "ViewRange": 12,
+  "MoveSpeed": 800,
+  "AttackSpeed": 1500,
+  "FleeHpPercent": 15,
+  "CallAllyRange": 10,
+  "SkillIds": [ 101, 102, 103 ],
+  "SkillConditions": [
+    { "SkillId": 101, "Condition": "HpBelow", "ConditionValue": 50 },
+    { "SkillId": 102, "Condition": "TargetCount", "ConditionValue": 3 },
+    { "SkillId": 103, "Condition": "Always", "ConditionValue": 0 }
+  ],
+  "SpawnOnDeath": [ "BanyoWarrior", "BanyoCaptain" ],
+  "IsUndead": false,
+  "CanTame": false
+}

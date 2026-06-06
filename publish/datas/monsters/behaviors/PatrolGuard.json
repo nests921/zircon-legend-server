@@ -1,0 +1,22 @@
+{
+  "MonsterName": "PatrolGuard",
+  "AIType": "Guardian",
+  "AttackRange": 1,
+  "ViewRange": 8,
+  "MoveSpeed": 800,
+  "AttackSpeed": 2500,
+  "FleeHpPercent": 0,
+  "CallAllyRange": 5,
+  "SkillIds": [ 1 ],
+  "SkillConditions": [
+    { "SkillId": 1, "Condition": "Always", "ConditionValue": 0 }
+  ],
+  "PatrolPath": [
+    { "X": 50, "Y": 50 },
+    { "X": 60, "Y": 50 },
+    { "X": 60, "Y": 60 },
+    { "X": 50, "Y": 60 }
+  ],
+  "IsUndead": false,
+  "CanTame": false
+}

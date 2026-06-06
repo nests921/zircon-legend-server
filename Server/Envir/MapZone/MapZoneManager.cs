@@ -35,7 +35,8 @@ namespace Server.Envir.MapZone
                 return;
             }
 
-            int count = Math.Clamp(Environment.ProcessorCount - 1, 2, Math.Max(maps.Length, 2));
+            // Zone 数量 = CPU核心数-1，最少2个最多8个
+            int count = Math.Clamp(Environment.ProcessorCount - 1, 2, 8);
             Zones = new MapZone[count];
             _mapToZone = new Dictionary<int, int>(maps.Length);
             _channels = new Channel<CrossZoneMessage>[count];

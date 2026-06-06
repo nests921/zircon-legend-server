@@ -72,21 +72,29 @@ namespace Server.Envir.MapZone
             int tickCount = 0;
             int lastIndex = 0;
 
+            bool hasWork;
+
             while (_running)
             {
+                hasWork = false;
                 DateTime now = DateTime.UtcNow;
-                // TODO: 多 Zone 环境下需要统一时间源，避免各 Zone 同时写 SEnvir.Now
                 tickCount++;
 
                 try
                 {
-                    // 1. 新连接入队（由主线程或 Zone 0 分发的连接）
+                    // 1. 新连接入队
                     while (NewConnections.TryDequeue(out var conn))
+                    {
                         NetworkService.Connections.Add(conn);
+                        hasWork = true;
+                    }
 
                     // 2. 处理跨区消息（非阻塞读取）
                     while (_inbox.Reader.TryRead(out var msg))
+                    {
                         HandleMessage(msg);
+                        hasWork = true;
+                    }
 
                     // 3. 处理本 Zone 的玩家
                     for (int i = Players.Count - 1; i >= 0; i--)
@@ -145,6 +153,10 @@ namespace Server.Envir.MapZone
                     tickCount = 0;
                     nextSecond = DateTime.UtcNow.AddSeconds(1);
                 }
+
+                // 无工作时休眠避免空转吃满 CPU
+                if (!hasWork)
+                    Thread.Sleep(1);
             }
         }
 

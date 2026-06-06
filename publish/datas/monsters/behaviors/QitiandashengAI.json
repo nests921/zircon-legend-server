@@ -1,0 +1,23 @@
+{
+  "MonsterName": "Qitiandasheng",
+  "AIType": "Boss",
+  "AttackRange": 2,
+  "ViewRange": 18,
+  "MoveSpeed": 400,
+  "AttackSpeed": 1000,
+  "FleeHpPercent": 0,
+  "CallAllyRange": 20,
+  "SkillIds": [ 601, 602, 603, 604, 605, 606 ],
+  "SkillConditions": [
+    { "SkillId": 601, "Condition": "Always", "ConditionValue": 0 },
+    { "SkillId": 602, "Condition": "Every15s", "ConditionValue": 15 },
+    { "SkillId": 603, "Condition": "Every30s", "ConditionValue": 30 },
+    { "SkillId": 604, "Condition": "HpBelow", "ConditionValue": 70 },
+    { "SkillId": 605, "Condition": "HpBelow", "ConditionValue": 40 },
+    { "SkillId": 606, "Condition": "HpBelow", "ConditionValue": 15 }
+  ],
+  "SpawnOnDeath": [ "MonkeyKingClone", "MonkeyKingClone" ],
+  "IsUndead": false,
+  "CanTame": false,
+  "LuaScript": "bosses/qitian_dasheng.lua"
+}

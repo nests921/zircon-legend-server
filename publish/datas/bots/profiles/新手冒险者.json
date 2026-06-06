@@ -1,0 +1,30 @@
+{
+  "Name": "新手冒险者",
+  "ClassDistribution": {
+    "Warrior": 40,
+    "Wizard": 30,
+    "Taoist": 20,
+    "Assassin": 10
+  },
+  "MinLevel": 15,
+  "MaxLevel": 35,
+  "ActiveMaps": [
+    "比奇城",
+    "银杏谷",
+    "蛇魔洞",
+    "骷髅洞"
+  ],
+  "BehaviorWeights": {
+    "Grind": 50,
+    "Idle": 20,
+    "Explore": 20,
+    "Farm": 5,
+    "PK": 3,
+    "Trade": 2
+  },
+  "MinBehaviorSwitchSeconds": 180,
+  "MaxBehaviorSwitchSeconds": 600,
+  "MoveSpeedScale": 1.0,
+  "NamePrefix": "",
+  "ChatMessagesPerHour": 2
+}

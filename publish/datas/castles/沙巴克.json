@@ -1,0 +1,27 @@
+{
+  "castleId": 1,
+  "name": "沙巴克",
+  "mapFileName": "3.map",
+  "gates": [
+    {
+      "location": { "x": 500, "y": 300 },
+      "maxHP": 150000
+    },
+    {
+      "location": { "x": 500, "y": 340 },
+      "maxHP": 150000
+    }
+  ],
+  "palaceStatueLocation": { "x": 510, "y": 260 },
+  "defenderSpawn": { "x": 505, "y": 270 },
+  "attackerSpawn": { "x": 490, "y": 310 },
+  "schedules": [
+    {
+      "dayOfWeek": "Saturday",
+      "hour": 20,
+      "minute": 0
+    }
+  ],
+  "taxableMapIndices": [ 1, 2, 3, 4, 5 ],
+  "guildTaxPercent": 70
+}
