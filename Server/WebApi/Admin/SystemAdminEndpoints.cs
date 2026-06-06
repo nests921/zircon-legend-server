@@ -190,8 +190,8 @@ namespace Server.WebApi.Admin
 
             castleGroup.MapGet("/sieges", () =>
             {
-                var sieges = Zircon.Server.Models.Castles.CastleSiegeManager.ActiveSieges.Values
-                    .Select(s => new { castleId = s.CastleId, phase = s.Phase.ToString(), castleName = s.CastleDef?.Name ?? "" })
+                var sieges = Zircon.Server.Models.Castles.CastleSiegeManager.ActiveSieges
+                    .Select(kv => new { castleId = kv.Key, phase = kv.Value.Phase.ToString(), castleName = kv.Value.CastleDef?.Name ?? "" })
                     .ToList();
                 return Results.Ok(new { success = true, sieges });
             });
