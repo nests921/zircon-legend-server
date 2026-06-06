@@ -308,6 +308,10 @@ namespace Zircon.Server.Models.Bots
         {
             AutoScale = enabled;
             SaveSettings();
+            if (enabled)
+            {
+                _lastScaleTime = DateTime.MinValue; // 立即触发调节
+            }
         }
 
         private static void SaveSettings()
@@ -335,16 +339,6 @@ namespace Zircon.Server.Models.Bots
                 if (settings.TryGetProperty("botToPlayerRatio", out var ratio)) BotToPlayerRatio = (float)ratio.GetDouble();
             }
             catch { }
-        }
-
-        /// <summary>设置自动调节模式</summary>
-        public static void SetAutoScale(bool enabled)
-        {
-            AutoScale = enabled;
-            if (enabled)
-            {
-                _lastScaleTime = DateTime.MinValue; // 立即触发调节
-            }
         }
 
         /// <summary>设置假人与玩家比例</summary>
