@@ -513,21 +513,32 @@
       }
     }
 
+    // 格式化运行时长（秒 -> 中文）
+    function formatUptime(seconds) {
+      if (!seconds || seconds < 0) return '--';
+      const d = Math.floor(seconds / 86400);
+      const h = Math.floor((seconds % 86400) / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      if (d > 0) return d + '天 ' + h + '小时 ' + m + '分';
+      if (h > 0) return h + '小时 ' + m + '分';
+      return m + '分';
+    }
+
     // 加载仪表盘数据
     async function loadDashboardData() {
       try {
-        const stats = await api.get('/api/dashboard/stats');
+        const data = await api.get('/health/metrics');
 
         // 更新在线玩家数
-        document.getElementById('onlinePlayers').textContent = stats.onlinePlayers || stats.players || 0;
+        document.getElementById('onlinePlayers').textContent = data.players?.online || 0;
 
         // 更新注册账户数
-        document.getElementById('totalAccounts').textContent = stats.totalAccounts || stats.accounts || 0;
+        document.getElementById('totalAccounts').textContent = data.totalAccounts || 0;
 
         // 更新服务器状态
         const statusEl = document.getElementById('serverStatus');
         const statusIcon = document.getElementById('statusIcon');
-        if (stats.started || stats.serverStatus === 'running') {
+        if (data.server?.status === 'running' || data.running) {
           statusEl.className = 'status-indicator online';
           statusEl.textContent = '运行中';
           statusIcon.className = 'stat-icon success';
@@ -537,35 +548,51 @@
           statusIcon.className = 'stat-icon error';
         }
 
-        // 更新运行时长
-        document.getElementById('uptime').textContent = stats.uptime || '--';
+        // 更新运行时长（格式化）
+        const uptimeSec = data.server?.uptime || data.uptime || 0;
+        document.getElementById('uptime').textContent = formatUptime(uptimeSec);
 
-        // 新增: 假人在线
+        // 假人在线
         const botEl = document.getElementById('stat-bots');
-        if (botEl) botEl.textContent = stats.bots || stats.botCount || stats.onlineBots || 0;
+        if (botEl) botEl.textContent = data.bots || 0;
 
-        // 新增: H5/移动端连接
+        // H5/移动端连接
         const mobileEl = document.getElementById('stat-mobile');
-        if (mobileEl) mobileEl.textContent = stats.mobile || stats.mobileConnections || stats.h5Connections || 0;
+        if (mobileEl) mobileEl.textContent = data.mobile || 0;
 
-        // 新增: 内存
+        // 内存
         const memEl = document.getElementById('stat-memory');
-        if (memEl) memEl.textContent = (stats.memory_mb || stats.memory || '0') + ' MB';
+        if (memEl) memEl.textContent = (data.memory?.gc_heap_mb || data.memory_mb || 0) + ' MB';
 
         // 加载 Zone 负载
-        if (stats.zones || stats.zoneLoad) {
-          renderZoneLoad(stats.zones || stats.zoneLoad || []);
+        if (data.zones) {
+          renderZoneLoad(data.zones);
         }
 
         // 加载在线玩家列表
-        if (stats.recentPlayers && stats.recentPlayers.length > 0) {
-          renderOnlinePlayers(stats.recentPlayers);
+        loadOnlinePlayers();
+      } catch (error) {
+        console.error('加载仪表盘数据失败:', error);
+        // 加载失败时保留 '--' 默认值
+        const uptimeEl = document.getElementById('uptime');
+        if (uptimeEl) uptimeEl.textContent = '--';
+      }
+    }
+
+    // 单独加载在线玩家列表
+    async function loadOnlinePlayers() {
+      try {
+        const data = await api.getOnlinePlayers();
+        const players = data.players || data || [];
+        if (players.length > 0) {
+          renderOnlinePlayers(players);
         } else {
           document.getElementById('onlinePlayersTable').innerHTML =
             '<tr><td colspan="4" style="text-align: center; color: var(--text-tertiary);">暂无在线玩家</td></tr>';
         }
-      } catch (error) {
-        console.error('加载仪表盘数据失败:', error);
+      } catch (e) {
+        document.getElementById('onlinePlayersTable').innerHTML =
+          '<tr><td colspan="4" style="text-align: center; color: var(--text-tertiary);">暂无在线玩家</td></tr>';
       }
     }
 
@@ -586,7 +613,7 @@
       if (mobileEl && data.mobile !== undefined) mobileEl.textContent = data.mobile;
 
       const uptimeEl = document.getElementById('uptime');
-      if (uptimeEl && data.uptime !== undefined) uptimeEl.textContent = data.uptime;
+      if (uptimeEl && data.uptime !== undefined) uptimeEl.textContent = formatUptime(data.uptime);
 
       // 更新区服负载表
       if (data.zones) {

@@ -221,7 +221,7 @@
 
     async function loadPlugins() {
       try {
-        const data = await api.get('/api/admin/plugins');
+        const data = await api.getPlugins();
         const plugins = data.plugins || data || [];
         const grid = document.getElementById('pluginGrid');
         if (!plugins.length) {
@@ -250,7 +250,7 @@
 
     async function togglePlugin(id, enable) {
       try {
-        await api.post('/api/admin/plugins/toggle', { id, enabled: enable });
+        await api.togglePlugin(id, enable);
         alert(enable ? '已启用插件' : '已禁用插件');
         await loadPlugins();
       } catch (err) {

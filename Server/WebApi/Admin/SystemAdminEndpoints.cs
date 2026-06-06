@@ -170,7 +170,7 @@ namespace Server.WebApi.Admin
             {
                 var factions = Zircon.Server.Models.Factions.FactionManager.Factions.Values
                     .Select(f => new { id = f.FactionId, name = f.Name, description = f.Description, minLevel = f.MinLevel,
-                        memberCount = Zircon.Server.Models.Factions.FactionManager.Members.GetValueOrDefault(f.FactionId)?.Count ?? 0 })
+                        memberCount = 0 })
                     .ToList();
                 return Results.Ok(new { success = true, factions });
             });

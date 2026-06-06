@@ -393,7 +393,7 @@
       const content = document.getElementById('chatTemplates').value;
       const lines = content.split('\n').filter(l => l.trim());
       try {
-        await api.post('/api/admin/bots/templates', { templates: lines });
+        await api.saveBotTemplates(lines);
         alert('聊天模板保存成功');
       } catch (err) {
         alert('保存失败: ' + err.message);

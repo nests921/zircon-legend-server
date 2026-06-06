@@ -391,7 +391,7 @@
     async function restoreBackup(id) {
       if (!confirm('确定要恢复备份 ' + id + ' 吗？当前数据将被覆盖！')) return;
       try {
-        await api.post('/api/admin/database/restore', { id });
+        await api.restoreBackup(id);
         alert('恢复成功');
       } catch (err) {
         alert('恢复失败: ' + err.message);
