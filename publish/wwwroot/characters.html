@@ -975,10 +975,20 @@
     }
 
     // 属性名中文映射
-    var statNameMap = { Health:'HP',Mana:'MP',MinDC:'最小攻击',MaxDC:'最大攻击',MinMC:'最小魔法',MaxMC:'最大魔法',
+    var statNameMap = {
+      Health:'生命值',Mana:'魔法值',MinDC:'最小攻击',MaxDC:'最大攻击',MinMC:'最小魔法',MaxMC:'最大魔法',
       MinSC:'最小道术',MaxSC:'最大道术',MinAC:'最小防御',MaxAC:'最大防御',MinMR:'最小魔防',MaxMR:'最大魔防',
-      Accuracy:'准确',Agility:'敏捷',AttackSpeed:'攻速',Luck:'幸运',CriticalChance:'暴击率',CriticalDamage:'暴击伤害',
-      DamageReduction:'伤害减免',DamageAdd:'伤害加成',LifeSteal:'生命偷取',BagWeight:'负重',Comfort:'舒适度' };
+      Accuracy:'准确',Agility:'敏捷',AttackSpeed:'攻击速度',Luck:'幸运',CriticalChance:'暴击率',CriticalDamage:'暴击伤害',
+      DamageReduction:'伤害减免',DamageAdd:'伤害加成',LifeSteal:'生命偷取',BagWeight:'负重',Comfort:'舒适度',
+      MagicShield:'魔法盾',MagicResist:'魔法抵抗',PoisonResist:'毒抵抗',PoisonRecovery:'毒恢复',HealthRegen:'生命恢复',ManaRegen:'魔法恢复',
+      ExperienceRate:'经验倍率',DropRate:'掉落倍率',GoldRate:'金币倍率',SkillRate:'技能修炼倍率',CompanionRate:'宠物倍率',
+      BaseExperienceRate:'基础经验',BaseDropRate:'基础掉落',BaseGoldRate:'基础金币',Rebirth:'转生',MaxHP:'最大生命',MaxMP:'最大魔法',
+      Attack:'攻击',Magic:'魔法',Taoist:'道术',Assassin:'刺客',HolyAttack:'神圣攻击',DarkAttack:'暗黑攻击',
+      HolyResist:'神圣抵抗',DarkResist:'暗黑抵抗',PhantomAttack:'幻影攻击',PhantomResist:'幻影抵抗',
+      CriticalReduction:'暴击减免',JMCriticalDamage:'经脉暴伤',StruckResist:'格挡',BlockChance:'格挡率',
+      ExpAdd:'经验加成',GoldAdd:'金币加成',DropAdd:'掉落加成',DamageReturn:'伤害反弹',
+      LightningAttack:'雷系攻击',FireAttack:'火系攻击',IceAttack:'冰系攻击',WindAttack:'风系攻击',
+      LightningResist:'雷系抵抗',FireResist:'火系抵抗',IceResist:'冰系抵抗',WindResist:'风系抵抗' };
 
     // 装备槽位图标
     function getSlotIcon(s) {
