@@ -61,7 +61,12 @@ const api = {
     }
 
     if (isJson) {
-      return response.json();
+      const json = await response.json();
+      // 自动解包 AdminApiResponse: {success:true, data:{...}} → data内容
+      if (json && json.success && json.data !== undefined) {
+        return json.data;
+      }
+      return json;
     }
 
     return response.text();
