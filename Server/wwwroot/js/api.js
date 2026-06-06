@@ -104,6 +104,94 @@ const api = {
     }
   },
 
+  // ====================================
+  // 商城管理
+  // ====================================
+
+  /**
+   * 获取商店物品列表
+   * @returns {Promise<Array>}
+   */
+  async getStoreItems() {
+    return this.get('/api/admin/store');
+  },
+
+  /**
+   * 添加商店物品
+   * @param {object} data - {itemIndex, price, category, stock}
+   * @returns {Promise<any>}
+   */
+  async addStoreItem(data) {
+    return this.post('/api/admin/store', data);
+  },
+
+  /**
+   * 更新商店物品
+   * @param {number} id - 商店物品ID
+   * @param {object} data - 更新数据
+   * @returns {Promise<any>}
+   */
+  async updateStoreItem(id, data) {
+    return this.put(`/api/admin/store/${id}`, data);
+  },
+
+  /**
+   * 删除商店物品
+   * @param {number} id - 商店物品ID
+   * @returns {Promise<any>}
+   */
+  async deleteStoreItem(id) {
+    return this.delete(`/api/admin/store/${id}`);
+  },
+
+  /**
+   * 获取销售记录
+   * @param {object} params - {page, pageSize}
+   * @returns {Promise<object>}
+   */
+  async getStoreSales(params = {}) {
+    return this.get('/api/admin/store/sales', params);
+  },
+
+  // ====================================
+  // 元宝管理
+  // ====================================
+
+  /**
+   * 获取充值记录列表
+   * @param {object} params - {page, pageSize}
+   * @returns {Promise<object>}
+   */
+  async getGameGoldPayments(params = {}) {
+    return this.get('/api/admin/gamegold', params);
+  },
+
+  /**
+   * 手动发放元宝
+   * @param {object} data - {accountEmail, amount, reason}
+   * @returns {Promise<any>}
+   */
+  async giveGameGold(data) {
+    return this.post('/api/admin/gamegold/give', data);
+  },
+
+  /**
+   * 退款
+   * @param {object} data - {paymentId}
+   * @returns {Promise<any>}
+   */
+  async refundGameGold(data) {
+    return this.post('/api/admin/gamegold/refund', data);
+  },
+
+  /**
+   * 获取充值统计
+   * @returns {Promise<object>}
+   */
+  async getGameGoldStats() {
+    return this.get('/api/admin/gamegold/stats');
+  },
+
   /**
    * 清除认证信息
    */
