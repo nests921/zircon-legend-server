@@ -11726,6 +11726,10 @@ namespace Zircon.Server.Models
 
             switch (validMagic)
             {
+                default:
+                    // 基本攻击：攻击正前方1格
+                    AttackLocation(Functions.Move(CurrentLocation, Direction, 1), magics, false);
+                    break;
                 case MagicType.Thrusting:
                     AttackLocation(Functions.Move(CurrentLocation, Direction, 2), magics, false);
                     break;
