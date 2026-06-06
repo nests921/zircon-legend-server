@@ -826,7 +826,8 @@ namespace Zircon.Server.Models
             base.RefreshStats();
 
             Stats.Clear();
-            Stats.Add(MonsterInfo.Stats);
+            if (MonsterInfo != null)
+                Stats.Add(MonsterInfo.Stats);
 
             ApplyBonusStats();
 

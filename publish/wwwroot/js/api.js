@@ -178,7 +178,6 @@ const api = {
 
     return this.handleResponse(response);
   },
-};
 
   // ====================================
   // 阵营管理
