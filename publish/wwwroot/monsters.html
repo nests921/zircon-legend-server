@@ -783,7 +783,7 @@
         totalPages = Math.ceil(totalMonsters / pageSize);
 
         // Count bosses
-        const monsters = data.monsters || [];
+        const monsters = data.monsters || data.items || [];
         bossCount = monsters.filter(m => m.isBoss).length;
 
         document.getElementById('totalMonsters').textContent = totalMonsters.toLocaleString();
