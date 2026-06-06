@@ -28,6 +28,9 @@ namespace Server.WebApi.Admin
             // 修改等级
             group.MapPost("/{name}/level", SetLevel);
 
+            // 修改技能等级
+            group.MapPost("/{name}/skills", SetSkillLevel);
+
             // 删除角色
             group.MapDelete("/{name}", DeleteCharacter);
 
@@ -160,6 +163,21 @@ namespace Server.WebApi.Admin
                 }
             }
 
+            // 修炼属性（Stats）
+            var stats = new List<StatItemDto>();
+            if (player != null)
+            {
+                // 在线角色使用实时计算属性
+                foreach (Stat stat in Enum.GetValues(typeof(Stat)))
+                    stats.Add(new StatItemDto { StatName = stat.ToString(), Value = player.Stats[stat] });
+            }
+            else if (character.LastStats != null)
+            {
+                // 离线角色使用数据库缓存的属性
+                foreach (var pair in character.LastStats.Values)
+                    stats.Add(new StatItemDto { StatName = pair.Key.ToString(), Value = pair.Value });
+            }
+
             // 在线额外信息
             var detail = new CharacterDetailDto
             {
@@ -179,7 +197,8 @@ namespace Server.WebApi.Admin
                 MP = isOnline ? (player?.CurrentMP ?? 0) : 0,
                 Equipment = equipment,
                 Inventory = inventory,
-                Skills = skills
+                Skills = skills,
+                Stats = stats
             };
 
             return Results.Json(AdminApiResponse<CharacterDetailDto>.Ok(detail));
@@ -217,6 +236,58 @@ namespace Server.WebApi.Admin
             SEnvir.SaveUserDatas();
             LogService.Log($"[AdminAPI] 角色 {name} 等级已设置为 {request.Level}");
             return Results.Json(AdminApiResponse.Ok($"角色 '{name}' 等级已设置为 {request.Level}"));
+        }
+
+        /// <summary>
+        /// 修改技能等级
+        /// </summary>
+        private static IResult SetSkillLevel(
+            ClaimsPrincipal user,
+            string name,
+            SetSkillLevelAdminRequest request)
+        {
+            if (!JwtHelper.HasMinimumIdentity(user, AccountIdentity.Admin))
+                return Results.Json(AdminApiResponse<object>.Fail("权限不足"));
+
+            var character = SEnvir.GetCharacter(name);
+            if (character == null)
+                return Results.Json(AdminApiResponse.Fail($"角色 '{name}' 不存在"));
+
+            // 查找技能
+            UserMagic? magic = null;
+            if (character.Magics != null)
+            {
+                foreach (var m in character.Magics)
+                {
+                    if (m.Info?.Index == request.SkillIndex)
+                    {
+                        magic = m;
+                        break;
+                    }
+                }
+            }
+
+            if (magic == null)
+                return Results.Json(AdminApiResponse.Fail($"技能索引 {request.SkillIndex} 不存在于角色 '{name}'"));
+
+            if (request.Level < 0 || request.Level > 6)
+                return Results.Json(AdminApiResponse.Fail("技能等级必须在 0-6 之间"));
+
+            // 如果角色在线，同步更新 PlayerObject 的技能等级
+            var player = SEnvir.Players?.FirstOrDefault(p =>
+                string.Equals(p.Character?.CharacterName, name, StringComparison.OrdinalIgnoreCase));
+            if (player != null && magic.Info != null)
+            {
+                if (player.Magics.TryGetValue(magic.Info.Magic, out var pm))
+                {
+                    pm.Level = request.Level;
+                }
+            }
+
+            magic.Level = request.Level;
+            SEnvir.SaveUserDatas();
+            LogService.Log($"[AdminAPI] 角色 {name} 技能 {magic.Info?.Name} 等级已设置为 {request.Level}");
+            return Results.Json(AdminApiResponse.Ok($"技能 '{magic.Info?.Name ?? "未知"}' 等级已设置为 {request.Level}"));
         }
 
         /// <summary>
@@ -393,6 +464,9 @@ namespace Server.WebApi.Admin
 
         [JsonPropertyName("skills")]
         public List<CharacterSkillDto> Skills { get; set; } = new();
+
+        [JsonPropertyName("stats")]
+        public List<StatItemDto> Stats { get; set; } = new();
     }
 
     /// <summary>
@@ -447,10 +521,34 @@ namespace Server.WebApi.Admin
     }
 
     /// <summary>
+    /// 修炼属性 DTO
+    /// </summary>
+    public class StatItemDto
+    {
+        [JsonPropertyName("statName")]
+        public string StatName { get; set; } = "";
+
+        [JsonPropertyName("value")]
+        public int Value { get; set; }
+    }
+
+    /// <summary>
     /// 修改等级请求
     /// </summary>
     public class SetLevelAdminRequest
     {
+        [JsonPropertyName("level")]
+        public int Level { get; set; }
+    }
+
+    /// <summary>
+    /// 修改技能等级请求
+    /// </summary>
+    public class SetSkillLevelAdminRequest
+    {
+        [JsonPropertyName("skillIndex")]
+        public int SkillIndex { get; set; }
+
         [JsonPropertyName("level")]
         public int Level { get; set; }
     }

@@ -836,13 +836,16 @@
           document.getElementById('detailTabInventory').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">背包为空</p>';
         }
 
-        // 技能 Tab
+        // 技能 Tab — 等级编辑
         if (data.skills && data.skills.length > 0) {
+          var charName = data.name;
           document.getElementById('detailTabSkills').innerHTML = [
             '<table class="data-table">',
-            '  <thead><tr><th>技能名称</th><th>等级</th></tr></thead>',
+            '  <thead><tr><th>技能名称</th><th>等级</th><th>操作</th></tr></thead>',
             '  <tbody>' + data.skills.map(function(s) {
-              return '<tr><td>' + escapeHtml(s.name) + '</td><td>' + s.level + '</td></tr>';
+              return '<tr><td>' + escapeHtml(s.name) + '</td>'
+                + '<td><input type="number" id="skillLv_' + s.index + '" value="' + s.level + '" min="0" max="6" style="width:60px;padding:2px 4px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-tertiary);color:var(--text-primary);"></td>'
+                + '<td><button class="btn btn-primary btn-sm" onclick="updateSkill(\'' + escapeHtml(charName) + '\', ' + s.index + ', parseInt(document.getElementById(\'skillLv_' + s.index + '\').value))">保存</button></td></tr>';
             }).join('') + '</tbody>',
             '</table>'
           ].join('\n');
@@ -850,20 +853,15 @@
           document.getElementById('detailTabSkills').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">未学习任何技能</p>';
         }
 
-        // 修炼 Tab — 显示技能修炼等级
-        if (data.skills && data.skills.length > 0) {
-          var skillLevels = ['未修炼', '初级', '中级', '高级', '专家', '大师', '宗师'];
-          document.getElementById('detailTabStats').innerHTML = [
-            '<table class="data-table">',
-            '  <thead><tr><th>技能名称</th><th>修炼等级</th><th>进度</th></tr></thead>',
-            '  <tbody>' + data.skills.map(function(s) {
-              var lv = Math.min(s.level || 0, 6);
-              var bar = Math.min(100, (lv / 6) * 100);
-              return '<tr><td>' + escapeHtml(s.name) + '</td><td>' + (skillLevels[lv] || 'Lv.' + s.level) + '</td>'
-                + '<td><div style="background:#333;border-radius:3px;height:8px;width:100px;"><div style="background:linear-gradient(90deg,#c8a040,#f0c040);height:8px;border-radius:3px;width:' + bar + '%;"></div></div></td></tr>';
-            }).join('') + '</tbody>',
-            '</table>'
-          ].join('\n');
+        // 修炼 Tab — 显示角色修炼属性
+        if (data.stats && data.stats.length > 0) {
+          var mainStats = ['Health','Mana','MinDC','MaxDC','MinMC','MaxMC','MinSC','MaxSC','MinAC','MaxAC','MinMR','MaxMR','Accuracy','Agility','AttackSpeed','Luck','CriticalChance','CriticalDamage'];
+          var html = '<div class="stats-grid">';
+          data.stats.filter(function(s) { return mainStats.indexOf(s.statName) >= 0; }).forEach(function(s) {
+            html += '<div class="stat-item"><span class="stat-name">' + s.statName + '</span><span class="stat-value">' + s.value + '</span></div>';
+          });
+          html += '</div>';
+          document.getElementById('detailTabStats').innerHTML = html;
         } else {
           document.getElementById('detailTabStats').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">暂无修炼数据</p>';
         }
@@ -886,6 +884,20 @@
       document.querySelectorAll('.detail-tab-content').forEach(function(c) {
         c.classList.toggle('active', c.id === 'detailTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
       });
+    }
+
+    // 技能等级更新
+    async function updateSkill(charName, skillIndex, level) {
+      if (isNaN(level) || level < 0 || level > 6) {
+        alert('技能等级必须在 0-6 之间');
+        return;
+      }
+      try {
+        await api.post(`/api/admin/characters/${encodeURIComponent(charName)}/skills`, { skillIndex: skillIndex, level: level });
+        alert('技能等级已更新');
+      } catch (error) {
+        alert('操作失败: ' + error.message);
+      }
     }
   </script>
 </body>
