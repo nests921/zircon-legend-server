@@ -29,6 +29,9 @@ namespace Server.WebApi.Admin
 
             // 重置密码
             group.MapPost("/{email}/reset-password", ResetPassword);
+
+            // 调整身份
+            group.MapPut("/{email}/identity", UpdateIdentity);
         }
 
         /// <summary>
@@ -187,6 +190,30 @@ namespace Server.WebApi.Admin
         }
 
         /// <summary>
+        /// 调整账号身份
+        /// </summary>
+        private static IResult UpdateIdentity(
+            ClaimsPrincipal user,
+            string email,
+            UpdateIdentityRequest request)
+        {
+            if (!JwtHelper.HasMinimumIdentity(user, AccountIdentity.SuperAdmin))
+                return Results.Json(AdminApiResponse<object>.Fail("权限不足"));
+
+            if (!Enum.TryParse<AccountIdentity>(request.Identity, out var newIdentity))
+                return Results.Json(AdminApiResponse.Fail($"无效的身份类型: {request.Identity}"));
+
+            var account = FindAccountByEmail(email);
+            if (account == null)
+                return Results.Json(AdminApiResponse.Fail($"账号 '{email}' 不存在"));
+
+            account.Identify = newIdentity;
+            SEnvir.SaveUserDatas();
+            LogService.Log($"[AdminAPI] 账号 {email} 身份已调整为 {newIdentity}");
+            return Results.Json(AdminApiResponse.Ok($"账号 '{email}' 身份已调整为 {newIdentity}"));
+        }
+
+        /// <summary>
         /// 按邮箱查找账号
         /// </summary>
         private static AccountInfo? FindAccountByEmail(string email)
@@ -260,6 +287,15 @@ namespace Server.WebApi.Admin
     {
         [JsonPropertyName("newPassword")]
         public string NewPassword { get; set; } = "";
+    }
+
+    /// <summary>
+    /// 调整身份请求
+    /// </summary>
+    public class UpdateIdentityRequest
+    {
+        [JsonPropertyName("identity")]
+        public string Identity { get; set; } = "";
     }
 
     #endregion
