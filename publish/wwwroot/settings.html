@@ -621,13 +621,18 @@
 
         // 适配旧格式: { sections: { Network: { IPAddress: "val" } } }
         configData = {};
-        if (result.success && result.data && result.data.sections) {
-          for (const [section, items] of Object.entries(result.data.sections)) {
+        const apiData = result.success ? (result.data || result.Data) : null;
+        if (apiData && apiData.sections) {
+          for (const [section, items] of Object.entries(apiData.sections)) {
             configData[section] = {};
             for (const item of items) {
               configData[section][item.property] = item.value;
             }
           }
+        }
+        console.log('loaded configData sections:', Object.keys(configData).length);
+        for (const [s, d] of Object.entries(configData)) {
+          console.log('  ' + s + ': ' + Object.keys(d).length + ' props:', Object.keys(d).join(','));
         }
         originalData = JSON.parse(JSON.stringify(configData));
 
