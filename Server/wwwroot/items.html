@@ -307,10 +307,21 @@
             </div>
           </div>
           <div class="card-body">
+            <div class="toolbar">
+              <button class="btn btn-primary btn-sm" onclick="openCreateModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                添加物品
+              </button>
+              <button class="btn btn-danger btn-sm" id="batchDeleteBtn" onclick="batchDeleteItems()" disabled>
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                批量删除 (<span id="selectedCount">0</span>)
+              </button>
+            </div>
             <div class="table-container">
               <table class="data-table">
                 <thead>
                   <tr>
+                    <th style="width:40px;"><input type="checkbox" onchange="toggleAllItems(this)"></th>
                     <th>ID</th>
                     <th>名称</th>
                     <th>类型</th>
@@ -323,7 +334,7 @@
                 </thead>
                 <tbody id="itemsTable">
                   <tr>
-                    <td colspan="8" style="text-align: center; color: var(--text-tertiary);">加载中...</td>
+                    <td colspan="9" style="text-align: center; color: var(--text-tertiary);">加载中...</td>
                   </tr>
                 </tbody>
               </table>
@@ -335,6 +346,43 @@
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- 创建物品弹窗 -->
+  <div class="modal" id="createModal">
+    <div class="modal-backdrop" onclick="closeCreateModal()"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">添加物品</h3>
+        <button class="modal-close" onclick="closeCreateModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="createForm">
+          <div class="form-group">
+            <label>物品名称 <span class="required">*</span></label>
+            <input type="text" id="createItemName" class="form-input" required placeholder="输入物品名称">
+          </div>
+          <div class="form-group">
+            <label>物品类型</label>
+            <select id="createItemType" class="form-select"></select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>价格</label>
+              <input type="number" id="createItemPrice" class="form-input" value="0" min="0">
+            </div>
+            <div class="form-group">
+              <label>堆叠数量</label>
+              <input type="number" id="createItemStackSize" class="form-input" value="1" min="1">
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeCreateModal()">取消</button>
+        <button class="btn btn-primary" onclick="createItem()">确认添加</button>
+      </div>
+    </div>
   </div>
 
   <!-- 编辑物品弹窗 -->
@@ -544,6 +592,16 @@
   </div>
 
   <style>
+    .toolbar {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .toolbar .btn svg {
+      margin-right: 0.25rem;
+    }
     .form-input, .form-select {
       padding: 0.5rem 0.75rem;
       border: 1px solid var(--border-color);
@@ -829,6 +887,9 @@
         populateSelect('editRequiredType', reqTypes);
         populateSelect('editRequiredClass', reqClasses);
         populateSelect('editRarity', rarities);
+
+        // Populate create form selects
+        populateSelect('createItemType', types);
       } catch (error) {
         console.error('加载枚举数据失败:', error);
       }
@@ -903,12 +964,13 @@
       const tbody = document.getElementById('itemsTable');
 
       if (items.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-tertiary);">暂无物品数据</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: var(--text-tertiary);">暂无物品数据</td></tr>';
         return;
       }
 
       tbody.innerHTML = items.map(item => `
         <tr>
+          <td><input type="checkbox" class="row-checkbox" value="${item.index}" onchange="updateBatchDeleteBtn()"></td>
           <td><code>${item.index}</code></td>
           <td><strong>${escapeHtml(item.name)}</strong></td>
           <td><span class="item-type ${getItemTypeClass(item.type)}">${itemTypeMap[item.type] || item.type}</span></td>
@@ -931,6 +993,12 @@
                   <path d="M12 22V7"></path>
                   <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
                   <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+                </svg>
+              </button>
+              <button class="btn btn-danger btn-icon" onclick="deleteItem(${item.index}, '${escapeHtml(item.name)}')" title="删除">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                 </svg>
               </button>
             </div>
@@ -988,6 +1056,85 @@
       if (page < 1 || page > totalPages) return;
       currentPage = page;
       loadItems();
+    }
+
+    // === 创建/删除/批量操作 ===
+
+    function openCreateModal() {
+      document.getElementById('createItemName').value = '';
+      document.getElementById('createItemType').value = 'Nothing';
+      document.getElementById('createItemPrice').value = '0';
+      document.getElementById('createItemStackSize').value = '1';
+      document.getElementById('createModal').classList.add('show');
+    }
+
+    function closeCreateModal() {
+      document.getElementById('createModal').classList.remove('show');
+    }
+
+    async function createItem() {
+      const name = document.getElementById('createItemName').value.trim();
+      if (!name) { alert('请输入物品名称'); return; }
+
+      const data = {
+        name: name,
+        type: document.getElementById('createItemType').value,
+        price: parseInt(document.getElementById('createItemPrice').value) || 0,
+        stackSize: parseInt(document.getElementById('createItemStackSize').value) || 1
+      };
+
+      try {
+        await api.post('/api/admin/items', data);
+        alert('物品创建成功');
+        closeCreateModal();
+        loadItems();
+      } catch (error) {
+        alert('创建失败: ' + error.message);
+      }
+    }
+
+    async function deleteItem(index, name) {
+      if (!confirm(`确定要删除物品【${name}】(#${index}) 吗？\n此操作不可恢复！`)) return;
+
+      try {
+        await api.delete(`/api/admin/items/${index}`);
+        alert('删除成功');
+        loadItems();
+      } catch (error) {
+        alert('删除失败: ' + error.message);
+      }
+    }
+
+    function updateBatchDeleteBtn() {
+      const checked = document.querySelectorAll('.row-checkbox:checked');
+      const btn = document.getElementById('batchDeleteBtn');
+      const count = checked.length;
+      document.getElementById('selectedCount').textContent = count;
+      btn.disabled = count === 0;
+      btn.style.opacity = count === 0 ? '0.5' : '1';
+    }
+
+    function toggleAllItems(master) {
+      document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = master.checked);
+      updateBatchDeleteBtn();
+    }
+
+    async function batchDeleteItems() {
+      const checked = document.querySelectorAll('.row-checkbox:checked');
+      const ids = Array.from(checked).map(cb => parseInt(cb.value));
+      if (ids.length === 0) return;
+
+      if (!confirm(`确定要批量删除 ${ids.length} 个物品吗？\n此操作不可恢复！`)) return;
+
+      try {
+        const result = await api.post('/api/admin/items/batch-delete', { ids });
+        alert(result.message || `成功删除 ${ids.length} 个物品`);
+        document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = false);
+        updateBatchDeleteBtn();
+        loadItems();
+      } catch (error) {
+        alert('批量删除失败: ' + error.message);
+      }
     }
 
     // Edit Modal Functions

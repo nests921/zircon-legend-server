@@ -116,16 +116,49 @@
             <div class="card-actions"><button class="btn btn-ghost btn-sm" onclick="loadMaps()">刷新</button></div>
           </div>
           <div class="card-body">
+            <div class="toolbar">
+              <button class="btn btn-primary btn-sm" onclick="openCreateModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                添加地图
+              </button>
+              <button class="btn btn-danger btn-sm" id="batchDeleteBtn" onclick="batchDeleteMaps()" disabled>
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                批量删除 (<span id="selectedCount">0</span>)
+              </button>
+            </div>
             <div class="table-container">
               <table class="data-table">
-                <thead><tr><th>ID</th><th>文件名</th><th>地图名称</th><th>允许传送</th><th>操作</th></tr></thead>
-                <tbody id="mapsTable"><tr><td colspan="5" style="text-align: center; color: var(--text-tertiary);">加载中...</td></tr></tbody>
+                <thead><tr><th style="width:40px;"><input type="checkbox" onchange="toggleAllMaps(this)"></th><th>ID</th><th>文件名</th><th>地图名称</th><th>允许传送</th><th>操作</th></tr></thead>
+                <tbody id="mapsTable"><tr><td colspan="6" style="text-align: center; color: var(--text-tertiary);">加载中...</td></tr></tbody>
               </table>
             </div>
           </div>
         </div>
       </div>
     </main>
+  </div>
+
+  <div class="modal" id="createModal">
+    <div class="modal-backdrop" onclick="closeCreateModal()"></div>
+    <div class="modal-content">
+      <div class="modal-header"><h3 class="modal-title">添加地图</h3><button class="modal-close" onclick="closeCreateModal()">&times;</button></div>
+      <div class="modal-body">
+        <form id="createForm">
+          <div class="form-group">
+            <label>地图文件名 <span class="required">*</span></label>
+            <input type="text" id="createMapFile" class="form-input" required placeholder="例如：3.map">
+          </div>
+          <div class="form-group">
+            <label>地图名称</label>
+            <input type="text" id="createMapName" class="form-input" placeholder="地图显示名称">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeCreateModal()">取消</button>
+        <button class="btn btn-primary" onclick="createMap()">确认添加</button>
+      </div>
+    </div>
   </div>
 
   <div class="modal" id="editModal">
@@ -222,6 +255,16 @@
   </div>
 
   <style>
+    .toolbar {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .toolbar .btn svg {
+      margin-right: 0.25rem;
+    }
     .form-input, .form-select { padding: 0.5rem 0.75rem; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-tertiary); color: var(--text-primary); font-size: 0.875rem; width: 100%; box-sizing: border-box; }
     .form-input:focus, .form-select:focus { outline: none; border-color: var(--primary); }
     .form-input[readonly] { background: var(--bg-secondary); cursor: not-allowed; }
@@ -265,7 +308,7 @@
     function resetSearch() { document.getElementById('searchInput').value = ''; document.getElementById('rtFilter').value = ''; renderMaps(allMaps); }
     async function loadMaps() { try { const data = await api.get('/api/game/maps'); allMaps = data.maps || []; document.getElementById('totalMaps').textContent = (data.total || 0).toLocaleString(); renderMaps(allMaps); } catch (error) { console.error('加载失败:', error); document.getElementById('mapsTable').innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--error);">加载失败: ' + error.message + '</td></tr>'; } }
     function filterMaps() { const search = document.getElementById('searchInput').value.toLowerCase(); const rtFilter = document.getElementById('rtFilter').value; let filtered = allMaps; if (search) { filtered = filtered.filter(m => (m.mapName && m.mapName.toLowerCase().includes(search)) || (m.fileName && m.fileName.toLowerCase().includes(search)) || m.index.toString().includes(search)); } if (rtFilter !== '') { const allowRT = rtFilter === 'true'; filtered = filtered.filter(m => m.allowRT === allowRT); } renderMaps(filtered); }
-    function renderMaps(maps) { const tbody = document.getElementById('mapsTable'); if (maps.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-tertiary);">暂无数据</td></tr>'; return; } tbody.innerHTML = maps.map(map => `<tr><td><code>${map.index}</code></td><td>${escapeHtml(map.fileName)}</td><td><strong>${escapeHtml(map.mapName)}</strong></td><td><span class="badge ${map.allowRT ? 'success' : 'danger'}">${map.allowRT ? '允许' : '禁止'}</span></td><td><div class="action-btns"><button class="btn btn-primary btn-icon" onclick="openEditModal(${map.index})" title="编辑">编辑</button><button class="btn btn-success btn-icon" onclick="openTeleportModal(${map.index}, '${escapeHtml(map.mapName)}')" title="传送">传送</button><button class="btn btn-danger btn-icon" onclick="clearMonsters(${map.index}, '${escapeHtml(map.mapName)}')" title="清怪">清怪</button></div></td></tr>`).join(''); }
+    function renderMaps(maps) { const tbody = document.getElementById('mapsTable'); if (maps.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-tertiary);">暂无数据</td></tr>'; return; } tbody.innerHTML = maps.map(map => `<tr><td><input type="checkbox" class="row-checkbox" value="${map.index}" onchange="updateBatchDeleteBtn()"></td><td><code>${map.index}</code></td><td>${escapeHtml(map.fileName)}</td><td><strong>${escapeHtml(map.mapName)}</strong></td><td><span class="badge ${map.allowRT ? 'success' : 'danger'}">${map.allowRT ? '允许' : '禁止'}</span></td><td><div class="action-btns"><button class="btn btn-primary btn-icon" onclick="openEditModal(${map.index})" title="编辑">编辑</button><button class="btn btn-success btn-icon" onclick="openTeleportModal(${map.index}, '${escapeHtml(map.mapName)}')" title="传送">传送</button><button class="btn btn-danger btn-icon" onclick="clearMonsters(${map.index}, '${escapeHtml(map.mapName)}')" title="清怪">清怪</button><button class="btn btn-danger btn-icon" onclick="deleteMap(${map.index}, '${escapeHtml(map.mapName)}')" title="删除数据">删除</button></div></td></tr>`).join(''); }
     async function openEditModal(index) { try { const map = await api.get(`/api/game/maps/${index}`); document.getElementById('editMapIndex').value = map.index; document.getElementById('editMapId').value = map.index; document.getElementById('editMapName').value = map.mapName || ''; document.getElementById('editFileName').value = map.fileName || ''; document.getElementById('editSize').value = `${map.width || 0} x ${map.height || 0}`; document.getElementById('editMonsterCount').value = map.monsterCount || 0; document.getElementById('editPlayerCount').value = map.playerCount || 0; document.getElementById('editAllowRT').checked = map.allowRT || false; document.getElementById('editAllowTT').checked = map.allowTT || false; document.getElementById('editAllowRecall').checked = map.allowRecall || false; document.getElementById('editCanHorse').checked = map.canHorse || false; document.getElementById('editCanMine').checked = map.canMine || false; document.getElementById('editCanMarriageRecall').checked = map.canMarriageRecall || false; document.getElementById('editMinLevel').value = map.minimumLevel || 0; document.getElementById('editMaxLevel').value = map.maximumLevel || 0; document.getElementById('editMonsterHealth').value = map.monsterHealth || 0; document.getElementById('editMonsterDamage').value = map.monsterDamage || 0; document.getElementById('editDropRate').value = map.dropRate || 0; document.getElementById('editExpRate').value = map.experienceRate || 0; document.getElementById('editGoldRate').value = map.goldRate || 0; document.getElementById('editModal').classList.add('show'); } catch (error) { alert('加载失败: ' + error.message); } }
     function closeEditModal() { document.getElementById('editModal').classList.remove('show'); }
     async function saveMap() { const index = document.getElementById('editMapIndex').value; const data = { mapName: document.getElementById('editMapName').value, allowRT: document.getElementById('editAllowRT').checked, allowTT: document.getElementById('editAllowTT').checked, allowRecall: document.getElementById('editAllowRecall').checked, canHorse: document.getElementById('editCanHorse').checked, canMine: document.getElementById('editCanMine').checked, canMarriageRecall: document.getElementById('editCanMarriageRecall').checked, minimumLevel: parseInt(document.getElementById('editMinLevel').value) || 0, maximumLevel: parseInt(document.getElementById('editMaxLevel').value) || 0, monsterHealth: parseInt(document.getElementById('editMonsterHealth').value) || 0, monsterDamage: parseInt(document.getElementById('editMonsterDamage').value) || 0, dropRate: parseInt(document.getElementById('editDropRate').value) || 0, experienceRate: parseInt(document.getElementById('editExpRate').value) || 0, goldRate: parseInt(document.getElementById('editGoldRate').value) || 0 }; try { const result = await api.put(`/api/game/maps/${index}`, data); alert(result.message || '保存成功'); closeEditModal(); loadMaps(); } catch (error) { alert('保存失败: ' + error.message); } }
@@ -274,6 +317,77 @@
     async function teleportPlayer() { const data = { mapIndex: parseInt(document.getElementById('teleportMapIndex').value), characterName: document.getElementById('teleportCharacter').value.trim() }; const x = document.getElementById('teleportX').value; const y = document.getElementById('teleportY').value; if (x && y) { data.x = parseInt(x); data.y = parseInt(y); } if (!data.characterName) { alert('请输入角色名称'); return; } try { const result = await api.post('/api/game/maps/teleport', data); alert(result.message || '传送成功'); closeTeleportModal(); } catch (error) { alert('传送失败: ' + error.message); } }
     async function clearMonsters(index, name) { if (!confirm(`确定要清除 ${name} 上的所有怪物吗？`)) return; try { const result = await api.post(`/api/game/maps/${index}/clear-monsters`); alert(result.message || '清除成功'); } catch (error) { alert('清除失败: ' + error.message); } }
     function escapeHtml(text) { if (!text) return ''; const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+    // === 创建/删除/批量操作 ===
+
+    function openCreateModal() {
+      document.getElementById('createModal').classList.add('show');
+    }
+
+    function closeCreateModal() {
+      document.getElementById('createModal').classList.remove('show');
+    }
+
+    async function createMap() {
+      const fileName = document.getElementById('createMapFile').value.trim();
+      if (!fileName) { alert('请输入地图文件名'); return; }
+
+      const data = {
+        fileName: fileName,
+        mapName: document.getElementById('createMapName').value.trim() || null
+      };
+
+      try {
+        await api.post('/api/admin/maps', data);
+        alert('地图创建成功');
+        closeCreateModal();
+        loadMaps();
+      } catch (error) {
+        alert('创建失败: ' + error.message);
+      }
+    }
+
+    async function deleteMap(index, name) {
+      if (!confirm(`确定要删除地图【${name}】(#${index}) 吗？\n此操作不可恢复！`)) return;
+      try {
+        await api.delete(`/api/admin/maps/${index}`);
+        alert('删除成功');
+        loadMaps();
+      } catch (error) {
+        alert('删除失败: ' + error.message);
+      }
+    }
+
+    function updateBatchDeleteBtn() {
+      const checked = document.querySelectorAll('.row-checkbox:checked');
+      const btn = document.getElementById('batchDeleteBtn');
+      const count = checked.length;
+      document.getElementById('selectedCount').textContent = count;
+      btn.disabled = count === 0;
+      btn.style.opacity = count === 0 ? '0.5' : '1';
+    }
+
+    function toggleAllMaps(master) {
+      document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = master.checked);
+      updateBatchDeleteBtn();
+    }
+
+    async function batchDeleteMaps() {
+      const checked = document.querySelectorAll('.row-checkbox:checked');
+      const ids = Array.from(checked).map(cb => parseInt(cb.value));
+      if (ids.length === 0) return;
+
+      if (!confirm(`确定要批量删除 ${ids.length} 个地图吗？\n此操作不可恢复！`)) return;
+      try {
+        const result = await api.post('/api/admin/maps/batch-delete', { ids });
+        alert(result.message || `成功删除 ${ids.length} 个地图`);
+        document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = false);
+        updateBatchDeleteBtn();
+        loadMaps();
+      } catch (error) {
+        alert('批量删除失败: ' + error.message);
+      }
+    }
+
     function toggleSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
     function toggleUserMenu() { if (confirm('确定要退出登录吗？')) { logout(); window.location.href = 'index.html'; } }
   </script>
