@@ -686,8 +686,7 @@ namespace Server.Envir
             DateTime DBTime = Now + Config.DBSaveDelay;
 
             StartEnvir();
-            // MapZone 多线程暂不启用——等完整迁移后再开
-            // MapZoneManager.StartAll();
+            MapZoneManager.StartAll();
             NetworkService.Start();
             WebServerService.Start();
 
@@ -991,7 +990,7 @@ namespace Server.Envir
             }
 
             WebServerService.Stop();
-            // MapZoneManager.Shutdown();
+            MapZoneManager.Shutdown();
             NetworkService.Stop();
 
             while (DatabaseService.Saving) Thread.Sleep(1);
