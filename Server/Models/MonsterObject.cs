@@ -2562,7 +2562,11 @@ namespace Zircon.Server.Models
 
         public override int Attacked(MapObject attacker, int power, Element element, bool canReflect = true, bool ignoreShield = false, bool canCrit = true, bool canStruck = true)
         {
-            if (attacker == null || attacker.Node == null || power == 0 || Dead || attacker.CurrentMap != CurrentMap || !Functions.InRange(attacker.CurrentLocation, CurrentLocation, Config.MaxViewRange)) return 0;
+            if (attacker == null || attacker.Node == null || power == 0 || Dead || attacker.CurrentMap != CurrentMap || !Functions.InRange(attacker.CurrentLocation, CurrentLocation, Config.MaxViewRange))
+            {
+                if (power == 0) LogService.Log($"ATTACK_DEBUG: {attacker?.Name} 攻击 {Name} power=0 被拒绝");
+                return 0;
+            }
 
             PlayerObject player;
 
@@ -2625,6 +2629,8 @@ namespace Zircon.Server.Models
             if (CanAttackTarget(attacker)&& PetOwner == null || Target == null)
                 Target = attacker;
 
+            if (power > 0) LogService.Log($"ATTACK_DEBUG: {attacker.Name} 攻击 {Name} 造成 {power} 伤害, 剩余HP={CurrentHP-power}");
+            else LogService.Log($"ATTACK_DEBUG: {attacker.Name} 攻击 {Name} power={power} 伤害为0");
 
             return power;
         }
