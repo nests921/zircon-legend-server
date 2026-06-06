@@ -576,8 +576,8 @@
         return;
       }
       loadUserInfo();
-      renderNavButtons();
       await loadConfig();
+      renderNavButtons();
     });
 
     function loadUserInfo() {
@@ -622,8 +622,11 @@
         // 转换为 settings 页面需要的格式: { section: { key: value } }
         configData = {};
         if (result.success && result.data && result.data.sections) {
-          for (const [section, items] of Object.entries(result.data.sections)) {
+          const sections = result.data.sections;
+          console.log('config sections:', Object.keys(sections));
+          for (const [section, items] of Object.entries(sections)) {
             configData[section] = {};
+            console.log(`  ${section}: ${items.length} items`);
             for (const item of items) {
               configData[section][item.property] = {
                 value: item.value,
@@ -632,6 +635,8 @@
               };
             }
           }
+        } else {
+          console.error('配置API返回格式异常:', result);
         }
         originalData = JSON.parse(JSON.stringify(configData));
 
