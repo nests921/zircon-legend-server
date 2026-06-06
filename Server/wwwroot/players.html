@@ -408,7 +408,7 @@
 
     async function loadPlayers() {
       try {
-        const data = await api.get('/api/players/online');
+        const data = await api.getOnlinePlayers();
         document.getElementById('onlineCount').textContent = data.total || 0;
         allPlayers = data.players || [];
         renderPlayers(filterPlayers(allPlayers));
@@ -467,7 +467,7 @@
       }
 
       try {
-        await api.post(`/api/players/${encodeURIComponent(name)}/kick`);
+        await api.post(`/api/admin/players/${encodeURIComponent(name)}/kick`);
         alert(`已踢出玩家 "${name}"`);
         await loadPlayers();
       } catch (error) {
