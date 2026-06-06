@@ -313,13 +313,13 @@
     async function loadBotStatus() {
       try {
         botStatus = await api.getBotStatus();
-        const count = botStatus.count || botStatus.onlineCount || 0;
-        const isOnline = botStatus.isOnline || botStatus.active || false;
-        const autoEnabled = botStatus.autoEnabled || botStatus.auto || false;
+        const count = botStatus.total || botStatus.count || 0;
+        const target = botStatus.target || botStatus.targetCount || 0;
+        const autoEnabled = botStatus.autoScale || botStatus.autoEnabled || botStatus.auto || false;
 
         document.getElementById('botCount').textContent = count;
-        document.getElementById('botSlider').value = count;
-        document.getElementById('botSliderValue').textContent = count;
+        document.getElementById('botSlider').value = target;
+        document.getElementById('botSliderValue').textContent = target;
 
         const onlineEl = document.getElementById('botOnline');
         onlineEl.textContent = isOnline ? '在线' : '离线';
@@ -382,7 +382,7 @@
     }
 
     async function toggleAuto() {
-      const current = botStatus.autoEnabled || botStatus.auto || false;
+      const current = botStatus.autoScale || botStatus.autoEnabled || botStatus.auto || false;
       try {
         await api.toggleBotAuto(!current);
         await loadBotStatus();
