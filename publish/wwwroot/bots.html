@@ -293,6 +293,8 @@
       if (!checkAuth()) { window.location.href = 'index.html'; return; }
       loadUserInfo();
       await loadBotStatus();
+      // 每10秒自动刷新状态
+      setInterval(loadBotStatus, 10000);
     });
 
     function loadUserInfo() {

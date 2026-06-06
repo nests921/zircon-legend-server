@@ -489,8 +489,8 @@
       // 加载仪表盘数据
       await loadDashboardData();
 
-      // 定时刷新（每30秒）
-      setInterval(loadDashboardData, 30000);
+      // 定时刷新（每5秒）
+      setInterval(loadDashboardData, 5000);
 
       // 连接 SSE 实时推送
       connectSSE();
