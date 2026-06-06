@@ -686,9 +686,8 @@ namespace Server.Envir
             DateTime DBTime = Now + Config.DBSaveDelay;
 
             StartEnvir();
-            // TODO: 启动 MapZone 多线程分区（各 Zone 独立线程运行）
-            // 当前主循环仍保持全量处理，后续将逐步将玩家/怪物处理迁移至 Zone 线程
-            MapZoneManager.StartAll();
+            // MapZone 多线程暂不启用——等完整迁移后再开
+            // MapZoneManager.StartAll();
             NetworkService.Start();
             WebServerService.Start();
 
@@ -992,8 +991,7 @@ namespace Server.Envir
             }
 
             WebServerService.Stop();
-            // TODO: 关闭所有 MapZone 线程
-            MapZoneManager.Shutdown();
+            // MapZoneManager.Shutdown();
             NetworkService.Stop();
 
             while (DatabaseService.Saving) Thread.Sleep(1);
