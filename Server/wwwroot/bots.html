@@ -313,31 +313,37 @@
     async function loadBotStatus() {
       try {
         botStatus = await api.getBotStatus();
-        const count = botStatus.total || botStatus.count || 0;
-        const target = botStatus.target || botStatus.targetCount || 0;
-        const autoEnabled = botStatus.autoScale || botStatus.autoEnabled || botStatus.auto || false;
+        const count = Number(botStatus.total || 0);
+        const target = Number(botStatus.target || 0);
+        const autoEnabled = !!(botStatus.autoScale);
 
         document.getElementById('botCount').textContent = count;
         document.getElementById('botSlider').value = target;
         document.getElementById('botSliderValue').textContent = target;
 
         const onlineEl = document.getElementById('botOnline');
-        onlineEl.textContent = isOnline ? '在线' : '离线';
-        onlineEl.className = isOnline ? 'status-indicator online' : 'status-indicator offline';
+        if (onlineEl) {
+          onlineEl.textContent = count > 0 ? '在线' : '离线';
+          onlineEl.className = count > 0 ? 'status-indicator online' : 'status-indicator offline';
+        }
 
         const autoEl = document.getElementById('botAutoStatus');
-        autoEl.textContent = autoEnabled ? '已启用' : '已关闭';
-        autoEl.className = autoEnabled ? 'status-indicator online' : 'status-indicator offline';
+        if (autoEl) {
+          autoEl.textContent = autoEnabled ? '已启用' : '已关闭';
+          autoEl.className = autoEnabled ? 'status-indicator online' : 'status-indicator offline';
+        }
 
-        document.getElementById('autoToggleBtn').innerHTML = autoEnabled
-          ? '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> 禁用自动增减'
-          : '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> 启用自动增减';
+        const btn = document.getElementById('autoToggleBtn');
+        if (btn) {
+          btn.textContent = autoEnabled ? '禁用自动增减' : '启用自动增减';
+        }
 
-        // 后端返回 {byBehavior: {Grind:50, Idle:30...}} 转数组 [{name,count}]
-        const bh = botStatus.byBehavior || botStatus.behaviors || botStatus.distribution || {};
-        const behaviors = Object.entries(bh).map(([name, count]) => ({
-          name, count, percentage: botStatus.total > 0 ? Math.round(count / botStatus.total * 100) : 0
-        }));
+        // 字典转数组
+        const bh = botStatus.byBehavior || {};
+        const behaviors = [];
+        for (const [name, cnt] of Object.entries(bh)) {
+          behaviors.push({ name, count: Number(cnt), percentage: count > 0 ? Math.round(Number(cnt) / count * 100) : 0 });
+        }
         renderBehaviors(behaviors);
         renderChatTemplates(botStatus.chatTemplates || botStatus.templates || []);
       } catch (err) {
@@ -387,7 +393,7 @@
     }
 
     async function toggleAuto() {
-      const current = botStatus.autoScale || botStatus.autoEnabled || botStatus.auto || false;
+      const current = !!(botStatus.autoScale);
       try {
         await api.toggleBotAuto(!current);
         await loadBotStatus();
