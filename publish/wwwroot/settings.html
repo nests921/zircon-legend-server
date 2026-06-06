@@ -642,7 +642,8 @@
       container.innerHTML = '';
 
       for (const [sectionKey, sectionMeta] of Object.entries(configMeta)) {
-        const sectionData = configData[sectionKey] || {};
+        const sectionData = configData[sectionKey];
+        if (!sectionData || Object.keys(sectionData).length === 0) continue;
 
         // Section title
         const titleDiv = document.createElement('div');
@@ -651,10 +652,9 @@
         titleDiv.innerHTML = `${sectionMeta.icon} ${sectionMeta.name}`;
         container.appendChild(titleDiv);
 
-        // Config cards
-        for (const [key, meta] of Object.entries(sectionMeta.items)) {
-          const value = sectionData[key];
-          if (value === undefined) continue;
+        // Config cards — 从API数据中取，configMeta只提供标签
+        for (const [key, value] of Object.entries(sectionData)) {
+          const meta = (sectionMeta.items && sectionMeta.items[key]) || { label: key, type: 'String', desc: '' };
 
           const card = createConfigCard(sectionKey, key, meta, value);
           card.classList.add('config-section-group');
