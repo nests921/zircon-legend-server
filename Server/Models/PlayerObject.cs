@@ -331,6 +331,7 @@ namespace Zircon.Server.Models
                     return;
                 case ActionType.DelayAttack:
                     var (delayTarget, delayMagics) = action.GetArgs2<MapObject, List<UserMagic>>();
+                    LogService.Log($"ATTACK_DELAY_FIRE: target={delayTarget?.Name} magics={delayMagics?.Count} ObjArg type={action.ObjArg?.GetType().Name}");
                     Attack(delayTarget!, delayMagics!, action.IntArg1 != 0, action.IntArg2);
                     return;
                 case ActionType.DelayMagic:
@@ -14081,7 +14082,7 @@ namespace Zircon.Server.Models
                     primary,
                     0));
 
-
+                LogService.Log($"ATTACK_DELAY: 创建DelayAttack ob={ob?.Name} obType={ob?.GetType().Name} magics={magics?.Count} primary={primary}");
                 result = true;
             }
             return result;
