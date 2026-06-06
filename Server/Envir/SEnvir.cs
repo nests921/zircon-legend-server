@@ -137,7 +137,7 @@ namespace Server.Envir
         #endregion
 
         #region Game Variables
-        public static Random Random;
+        public static Random Random = new Random();
 
         public static ConcurrentQueue<WebCommand> WebCommandQueue;
 
