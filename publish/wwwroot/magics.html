@@ -101,6 +101,7 @@
               <option value="Wizard">法师</option>
               <option value="Taoist">道士</option>
               <option value="Assassin">刺客</option>
+              <option value="None">通用</option>
             </select>
             <select id="schoolFilter" class="form-select" onchange="filterMagics()">
               <option value="">全部系别</option>
@@ -303,7 +304,7 @@
 
     async function loadMagics() {
       try {
-        const data = await api.get('/api/admin/skills');
+        const data = await api.get('/api/admin/skills', { pageSize: 500 });
         allMagics = data.skills || data.items || [];
         document.getElementById('totalMagics').textContent = data.total || 0;
         document.getElementById('warriorCount').textContent = allMagics.filter(m => m.class === 'Warrior').length;
