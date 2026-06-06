@@ -821,13 +821,19 @@ namespace Zircon.Server.Models
         }
         public override void RefreshStats()
         {
+            // BotPlayer 等非怪物子类没有 MonsterInfo，跳过怪物专属逻辑
+            if (MonsterInfo == null)
+            {
+                base.RefreshStats();
+                return;
+            }
+
             SummonLevel = Math.Min(arrSummonLevelSetting.Length - (Config.技能最高等级 - SummonMagicLevel), SummonLevel);
 
             base.RefreshStats();
 
             Stats.Clear();
-            if (MonsterInfo != null)
-                Stats.Add(MonsterInfo.Stats);
+            Stats.Add(MonsterInfo.Stats);
 
             ApplyBonusStats();
 

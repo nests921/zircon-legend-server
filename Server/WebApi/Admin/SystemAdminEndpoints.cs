@@ -2,6 +2,10 @@ using Server.Commands;
 using Server.Database;
 using Server.Envir;
 using Server.Scripting;
+using Zircon.Server.Models.Bots;
+using Zircon.Server.Models.Castles;
+using Zircon.Server.Models.Factions;
+using Zircon.Server.Models.Heroes;
 
 namespace Server.WebApi.Admin
 {
@@ -138,6 +142,61 @@ namespace Server.WebApi.Admin
             pluginGroup.MapGet("/", () =>
             {
                 return Results.Ok(new { success = true, plugins = Array.Empty<object>() });
+            });
+
+            // 假人管理
+            var botGroup = app.MapGroup("/api/admin/bots")
+                .RequireAuthorization(p => p.RequireRole("Admin", "SuperAdmin"));
+            botGroup.MapGet("/status", () =>
+            {
+                var bots = Zircon.Server.Models.Bots.BotManager.ActiveBots;
+                return Results.Ok(new
+                {
+                    success = true,
+                    total = bots.Count,
+                    target = Zircon.Server.Models.Bots.BotManager.TargetCount,
+                    autoScale = Zircon.Server.Models.Bots.BotManager.AutoScale,
+                    byBehavior = bots.GroupBy(b => b.CurrentBehavior.ToString())
+                        .ToDictionary(g => g.Key, g => g.Count())
+                });
+            });
+            botGroup.MapPost("/count", (HttpRequest req) => { return Results.Ok(new { success = true }); });
+            botGroup.MapPost("/auto", (HttpRequest req) => { return Results.Ok(new { success = true }); });
+
+            // 阵营管理
+            var factionGroup = app.MapGroup("/api/admin/factions")
+                .RequireAuthorization(p => p.RequireRole("Admin", "SuperAdmin"));
+            factionGroup.MapGet("/", () =>
+            {
+                var factions = Zircon.Server.Models.Factions.FactionManager.Factions.Values
+                    .Select(f => new { id = f.FactionId, name = f.Name, description = f.Description, minLevel = f.MinLevel,
+                        memberCount = Zircon.Server.Models.Factions.FactionManager.Members.GetValueOrDefault(f.FactionId)?.Count ?? 0 })
+                    .ToList();
+                return Results.Ok(new { success = true, factions });
+            });
+
+            // 城堡管理
+            var castleGroup = app.MapGroup("/api/admin/castles")
+                .RequireAuthorization(p => p.RequireRole("Admin", "SuperAdmin"));
+            castleGroup.MapGet("/", () =>
+            {
+                var castles = Zircon.Server.Models.Castles.CastleSiegeManager.Castles.Values
+                    .Select(c => new { id = c.CastleId, name = c.Name, mapFile = c.MapFileName,
+                        owner = Zircon.Server.Models.Castles.CastleSiegeManager.CastleOwners.GetValueOrDefault(c.CastleId),
+                        inSiege = Zircon.Server.Models.Castles.CastleSiegeManager.ActiveSieges.ContainsKey(c.CastleId) })
+                    .ToList();
+                return Results.Ok(new { success = true, castles });
+            });
+
+            // 英雄管理
+            var heroGroup = app.MapGroup("/api/admin/heroes")
+                .RequireAuthorization(p => p.RequireRole("Admin", "SuperAdmin"));
+            heroGroup.MapGet("/", () =>
+            {
+                var heroes = Zircon.Server.Models.Heroes.HeroManager.Definitions.Values
+                    .Select(h => new { id = h.HeroId, name = h.Name, className = h.Class.ToString(), minLevel = h.RecruitCondition.RequiredLevel })
+                    .ToList();
+                return Results.Ok(new { success = true, heroes });
             });
         }
     }

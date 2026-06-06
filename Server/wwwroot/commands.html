@@ -452,7 +452,7 @@
 
     async function loadAuditLog() {
       try {
-        const data = await api.get('/api/admin/commands/audit');
+        const data = await api.getAuditLog();
         const logs = data.logs || data.audit || data || [];
         const tbody = document.getElementById('auditTable');
         if (!logs.length) {

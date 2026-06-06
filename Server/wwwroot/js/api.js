@@ -291,7 +291,7 @@ const api = {
    * @returns {Promise<string>}
    */
   async getScript(path) {
-    return this.get('/api/admin/scripts/content', { path });
+    return this.get(`/api/admin/scripts/${encodeURIComponent(path)}`);
   },
 
   /**
@@ -301,7 +301,7 @@ const api = {
    * @returns {Promise<any>}
    */
   async saveScript(path, content) {
-    return this.post('/api/admin/scripts/save', { path, content });
+    return this.put(`/api/admin/scripts/${encodeURIComponent(path)}`, { content });
   },
 
   /**
@@ -322,29 +322,29 @@ const api = {
    * @returns {Promise<object>}
    */
   async getDbStatus() {
-    return this.get('/api/admin/database/status');
+    return this.get('/api/admin/database');
   },
 
   /**
-   * 切换主备库
+   * 切换数据库
+   * @param {number} index - 数据库索引
    * @returns {Promise<any>}
    */
-  async switchDb() {
-    return this.post('/api/admin/database/switch');
+  async switchDb(index) {
+    return this.post('/api/admin/database/switch', { index });
   },
 
   /**
    * 备份数据库
-   * @param {string} label - 备份标签
    * @returns {Promise<any>}
    */
-  async backupDb(label) {
-    return this.post('/api/admin/database/backup', { label });
+  async backupDb() {
+    return this.post('/api/admin/database/backup');
   },
 
   /**
    * 设置写入模式
-   * @param {string} mode - 写入模式 (master/backup/auto)
+   * @param {string} mode - 写入模式
    * @returns {Promise<any>}
    */
   async setDbMode(mode) {
@@ -383,6 +383,14 @@ const api = {
     return this.post(`/api/admin/commands/${id}/permission`, { permission });
   },
 
+  /**
+   * 获取GM命令审计日志
+   * @returns {Promise<Array>}
+   */
+  async getAuditLog() {
+    return this.get('/api/admin/commands/audit');
+  },
+
   // ====================================
   // 配置管理
   // ====================================
@@ -414,6 +422,66 @@ const api = {
    */
   async saveConfig(configs) {
     return this.post('/api/admin/config/save', configs);
+  },
+
+  // ====================================
+  // 插件管理
+  // ====================================
+
+  /**
+   * 获取插件列表
+   * @returns {Promise<Array>}
+   */
+  async getPlugins() {
+    return this.get('/api/admin/plugins');
+  },
+
+  /**
+   * 切换插件启用/禁用
+   * @param {string} id - 插件ID
+   * @param {boolean} enabled - 是否启用
+   * @returns {Promise<any>}
+   */
+  async togglePlugin(id, enabled) {
+    return this.post('/api/admin/plugins/toggle', { id, enabled });
+  },
+
+  // ====================================
+  // 假人聊天模板
+  // ====================================
+
+  /**
+   * 保存假人聊天模板
+   * @param {string[]} templates - 聊天模板数组
+   * @returns {Promise<any>}
+   */
+  async saveBotTemplates(templates) {
+    return this.post('/api/admin/bots/templates', { templates });
+  },
+
+  // ====================================
+  // 数据库备份恢复
+  // ====================================
+
+  /**
+   * 从备份恢复数据库
+   * @param {string} id - 备份ID
+   * @returns {Promise<any>}
+   */
+  async restoreBackup(id) {
+    return this.post('/api/admin/database/restore', { id });
+  },
+
+  // ====================================
+  // 在线玩家
+  // ====================================
+
+  /**
+   * 获取在线玩家列表
+   * @returns {Promise<Array>}
+   */
+  async getOnlinePlayers() {
+    return this.get('/api/admin/players/online');
   },
 
   // ====================================
