@@ -170,8 +170,7 @@ namespace Zircon.Server.Models
                 case ObjectType.Spell:
                     break;
                 case ObjectType.Monster:
-                    MonsterObject mob = (MonsterObject)ob;
-                    if (mob.MonsterInfo.IsBoss)
+                    if (ob is MonsterObject mob && mob.MonsterInfo != null && mob.MonsterInfo.IsBoss)
                         Bosses.Remove(mob);
                     break;
             }
