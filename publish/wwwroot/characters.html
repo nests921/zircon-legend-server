@@ -829,21 +829,27 @@
           '</div>'
         ].join('\n');
 
-        // 装备 Tab — 网格布局显示已装备物品
-        if (data.equipment && data.equipment.length > 0) {
-          var equipHtml = '<div class="item-grid">';
-          data.equipment.forEach(function(e) {
-            equipHtml += '<div class="item-cell equipped" title="持久: ' + e.durability + '/' + e.maxDurability + '">';
-            equipHtml += '<span class="item-icon">' + getSlotIcon(e.slot) + '</span>';
-            equipHtml += '<span class="item-name">' + escapeHtml(e.itemName) + '</span>';
-            if (e.count > 1) equipHtml += '<span class="item-count">x' + e.count + '</span>';
-            equipHtml += '</div>';
-          });
+        // 装备 Tab — 固定槽位面板（仿客户端装备界面）
+        var slotNames = ['武器','衣服','头盔','项链','手镯','手镯','戒指','戒指','护身符','腰带','靴子','宝石','毒符'];
+        var equipMap = {};
+        if (data.equipment) { data.equipment.forEach(function(e) { equipMap[e.slot] = e; }); }
+        var equipHtml = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px;">';
+        for (var i = 0; i <= 12; i++) {
+          var item = equipMap[i];
+          equipHtml += '<div class="equip-slot" style="background:var(--bg-tertiary);border:2px solid ' + (item ? '#a855f7' : '#333') + ';border-radius:8px;padding:8px;text-align:center;min-height:60px;">';
+          equipHtml += '<div style="font-size:0.7rem;color:var(--text-secondary);margin-bottom:2px;">' + slotNames[i] + '</div>';
+          if (item) {
+            equipHtml += '<div style="font-size:1.2rem;">' + getSlotIcon(i) + '</div>';
+            equipHtml += '<div style="font-size:0.75rem;color:var(--text-primary);">' + escapeHtml(item.itemName) + '</div>';
+            equipHtml += '<div style="font-size:0.65rem;color:var(--text-secondary);" title="持久度">' + item.durability + '/' + item.maxDurability + '</div>';
+          } else {
+            equipHtml += '<div style="font-size:1.2rem;opacity:0.3;">⬜</div>';
+            equipHtml += '<div style="font-size:0.7rem;color:#555;">空</div>';
+          }
           equipHtml += '</div>';
-          document.getElementById('detailTabEquip').innerHTML = equipHtml;
-        } else {
-          document.getElementById('detailTabEquip').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">未穿戴任何装备</p>';
         }
+        equipHtml += '</div>';
+        document.getElementById('detailTabEquip').innerHTML = equipHtml;
 
         // 背包 Tab — 网格布局显示背包物品
         if (data.inventory && data.inventory.length > 0) {
@@ -992,7 +998,7 @@
 
     // 装备槽位图标
     function getSlotIcon(s) {
-      var icons = {0:'⚔️',1:'👕',2:'🪖',3:'📿',4:'💍',5:'💍',6:'💎',7:'🎗️',8:'🥾',9:'🔮',10:'🔥'};
+      var icons = {0:'⚔️',1:'🛡️',2:'⛑️',3:'📿',4:'💎',5:'💎',6:'💍',7:'💍',8:'🎗️',9:'🎽',10:'👢',11:'💠',12:'🔥'};
       return icons[s] || '📦';
     }
 
