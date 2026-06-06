@@ -68,7 +68,8 @@ namespace Server.WebApi.Admin
             ClaimsPrincipal user,
             int page = 1,
             int pageSize = 50,
-            string? search = null)
+            string? search = null,
+            string? type = null)
         {
             if (!JwtHelper.HasMinimumIdentity(user, AccountIdentity.Supervisor))
                 return Results.Json(AdminApiResponse<object>.Fail("权限不足"));
@@ -86,6 +87,11 @@ namespace Server.WebApi.Admin
             {
                 query = query.Where(i =>
                     i.ItemName?.Contains(search, StringComparison.OrdinalIgnoreCase) == true);
+            }
+            if (!string.IsNullOrWhiteSpace(type))
+            {
+                query = query.Where(i =>
+                    i.ItemType.ToString().Equals(type, StringComparison.OrdinalIgnoreCase));
             }
 
             var list = query.OrderBy(i => i.Index).ToList();

@@ -849,6 +849,10 @@
         if (searchQuery) {
           params.search = searchQuery;
         }
+        const typeFilter = document.getElementById('typeFilter').value;
+        if (typeFilter) {
+          params.type = typeFilter;
+        }
         const data = await api.getItems(params);
         totalItems = data.total || 0;
         totalPages = Math.ceil(totalItems / pageSize);
@@ -881,15 +885,8 @@
 
     function renderItems(items) {
       const tbody = document.getElementById('itemsTable');
-      const typeFilter = document.getElementById('typeFilter').value;
 
-      // Client-side type filter
-      let filteredItems = items;
-      if (typeFilter) {
-        filteredItems = items.filter(item => item.type === typeFilter);
-      }
-
-      if (filteredItems.length === 0) {
+      if (items.length === 0) {
         tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-tertiary);">暂无物品数据</td></tr>';
         return;
       }
