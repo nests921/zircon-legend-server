@@ -12,10 +12,10 @@
   --sidebar-collapsed-width: 72px;
   --topbar-height: 64px;
 
-  /* 字体 */
-  --font-display: 'Rajdhani', 'Microsoft YaHei', sans-serif;
-  --font-body: 'Inter', 'Microsoft YaHei', sans-serif;
-  --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+  /* 字体 - 使用系统字体，避免依赖 Google Fonts */
+  --font-display: 'Microsoft YaHei', 'SimHei', sans-serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'Consolas', 'Courier New', monospace;
 }
 
 /* ========================================
