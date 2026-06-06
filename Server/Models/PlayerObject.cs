@@ -11315,7 +11315,7 @@ namespace Zircon.Server.Models
         }
         public void Attack(MirDirection direction, MagicType attackMagic)
         {
-            LogService.Log($"ATTACK_LOG: {Name} 发起攻击 dir={direction} magic={attackMagic} DC={GetDC()} Target={Target?.Name}");
+            LogService.Log($"ATTACK_LOG: {Name} 发起攻击 dir={direction} magic={attackMagic} DC={GetDC()}");
             if (SEnvir.Now < ActionTime || SEnvir.Now < AttackTime)
             {
                 if (!PacketWaiting)
