@@ -232,6 +232,9 @@ namespace Zircon.Server.Models
         {
             if (ObjArg is ValueTuple<T1?, T2?> tuple)
                 return tuple;
+            // 回退：object元组手动解包
+            if (ObjArg is ValueTuple<object?, object?> objTuple)
+                return (objTuple.Item1 as T1, objTuple.Item2 as T2);
             return (null, null);
         }
 
@@ -241,6 +244,9 @@ namespace Zircon.Server.Models
         {
             if (ObjArg is ValueTuple<T1?, T2?, T3?> tuple)
                 return tuple;
+            // 回退：object元组手动解包
+            if (ObjArg is ValueTuple<object?, object?, object?> objTuple)
+                return (objTuple.Item1 as T1, objTuple.Item2 as T2, objTuple.Item3 as T3);
             return (null, null, null);
         }
 
