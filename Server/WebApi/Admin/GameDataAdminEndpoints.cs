@@ -99,7 +99,7 @@ namespace Server.WebApi.Admin
                 Type = i.ItemType.ToString(),
                 RequiredType = i.RequiredType.ToString(),
                 RequiredAmount = i.RequiredAmount,
-                RequiredClass = i.RequiredClass?.ToString() ?? "All",
+                RequiredClass = i.RequiredClass.ToString(),
                 Price = i.Price,
                 StackSize = i.StackSize,
                 Weight = i.Weight,
