@@ -593,11 +593,12 @@
       const nav = document.getElementById('configNav');
       nav.innerHTML = '';
       let isFirst = true;
-      for (const [section, meta] of Object.entries(configMeta)) {
+      for (const section of Object.keys(configData)) {
+        if (!configData[section] || Object.keys(configData[section]).length === 0) continue;
         const btn = document.createElement('button');
         btn.className = 'config-nav-btn' + (isFirst ? ' active' : '');
         btn.dataset.section = section;
-        btn.textContent = meta.name;
+        btn.textContent = section;
         btn.onclick = () => filterBySection(section);
         nav.appendChild(btn);
         isFirst = false;
@@ -624,7 +625,11 @@
           for (const [section, items] of Object.entries(result.data.sections)) {
             configData[section] = {};
             for (const item of items) {
-              configData[section][item.property] = item.value;
+              configData[section][item.property] = {
+                value: item.value,
+                type: item.type || 'String',
+                label: item.displayName || item.property
+              };
             }
           }
         }
@@ -644,22 +649,20 @@
       const container = document.getElementById('configContainer');
       container.innerHTML = '';
 
-      for (const [sectionKey, sectionMeta] of Object.entries(configMeta)) {
-        const sectionData = configData[sectionKey] || {};
+      for (const [sectionKey, sectionData] of Object.entries(configData)) {
+        if (!sectionData || Object.keys(sectionData).length === 0) continue;
 
         // Section title
         const titleDiv = document.createElement('div');
         titleDiv.className = 'config-section-title config-section-group';
         titleDiv.dataset.section = sectionKey;
-        titleDiv.innerHTML = `${sectionMeta.icon} ${sectionMeta.name}`;
+        titleDiv.innerHTML = sectionKey;
         container.appendChild(titleDiv);
 
-        // Config cards
-        for (const [key, meta] of Object.entries(sectionMeta.items)) {
-          const value = sectionData[key];
-          if (value === undefined) continue;
-
-          const card = createConfigCard(sectionKey, key, meta, value);
+        // Config cards — 直接遍历 API 返回的属性
+        for (const [key, item] of Object.entries(sectionData)) {
+          const meta = { label: item.label || key, type: item.type || 'String', desc: '' };
+          const card = createConfigCard(sectionKey, key, meta, item.value);
           card.classList.add('config-section-group');
           card.dataset.section = sectionKey;
           container.appendChild(card);
@@ -684,9 +687,9 @@
       }
 
       // 默认只显示第一个分组
-      const firstSection = Object.keys(configMeta)[0];
-      if (firstSection) {
-        filterBySection(firstSection);
+      const sections = Object.keys(configData);
+      if (sections.length > 0) {
+        filterBySection(sections[0]);
       }
     }
 
@@ -771,7 +774,8 @@
       const input = document.getElementById(`input-${section}-${key}`);
 
       // 获取原始值
-      let originalValue = originalData[section]?.[key];
+      const origItem = originalData[section]?.[key];
+      let originalValue = (origItem && typeof origItem === 'object') ? origItem.value : origItem;
 
       // Update checkbox label
       if (input && input.type === 'checkbox') {
@@ -795,7 +799,11 @@
 
       // Update config data
       if (!configData[section]) configData[section] = {};
-      configData[section][key] = value;
+      if (typeof configData[section][key] === 'object') {
+        configData[section][key].value = value;
+      } else {
+        configData[section][key] = { value, type: 'String', label: key };
+      }
 
       // Update save bar
       updateSaveBar();
@@ -814,9 +822,6 @@
 
     function resetChanges() {
       configData = JSON.parse(JSON.stringify(originalData));
-      // 恢复运行时配置
-      if (!configData['Control']) configData['Control'] = {};
-      configData['Control']['OnlyAdminLogin'] = originalData['Control']?.['OnlyAdminLogin'] || 'False';
       modifiedKeys.clear();
       renderConfigCards();
       updateSaveBar();
@@ -838,7 +843,8 @@
         // Save each modified config
         for (const fullKey of modifiedKeys) {
           const [section, key] = fullKey.split('.');
-          const value = configData[section][key];
+          const item = configData[section]?.[key];
+          const value = (item && typeof item === 'object') ? item.value : item;
 
           await api.put(`/api/admin/config/${encodeURIComponent(key)}`, { value: String(value) });
         }
