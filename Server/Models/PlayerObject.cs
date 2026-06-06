@@ -11316,7 +11316,6 @@ namespace Zircon.Server.Models
         }
         public void Attack(MirDirection direction, MagicType attackMagic)
         {
-            LogService.Log($"ATTACK_LOG: {Name} 发起攻击 dir={direction} magic={attackMagic} DC={GetDC()}");
             if (SEnvir.Now < ActionTime || SEnvir.Now < AttackTime)
             {
                 if (!PacketWaiting)
@@ -14057,17 +14056,13 @@ namespace Zircon.Server.Models
             Cell cell = CurrentMap.GetCell(location);
 
             if (cell == null || cell.Objects == null)
-            {
-                LogService.Log($"ATTACK_LOC: {Name} 攻击位置({location.X},{location.Y}) 无对象");
                 return false;
-            }
 
             bool result = false;
-            LogService.Log($"ATTACK_LOC: {Name} 攻击位置({location.X},{location.Y}) 找到{cell.Objects.Count}个对象");
 
             foreach (MapObject ob in cell.Objects)
             {
-                if (!CanAttackTarget(ob)) { LogService.Log($"ATTACK_LOC: 跳过{ob.Name}(不可攻击)"); continue; }
+                if (!CanAttackTarget(ob)) continue;
 
                 int delay = 300;
                 foreach (UserMagic magic in magics)
@@ -14090,8 +14085,7 @@ namespace Zircon.Server.Models
 
         public void Attack(MapObject ob, List<UserMagic> magics, bool primary, int extra)
         {
-            LogService.Log($"ATTACK_HIT: {Name} → {ob?.Name} primary={primary} ob.dead={ob?.Dead}");
-            if (ob == null || ob.Node == null || ob.Dead) { LogService.Log($"ATTACK_HIT: 跳过 ob.null={ob==null} node.null={ob?.Node==null} dead={ob?.Dead}"); return; }
+            if (ob == null || ob.Node == null || ob.Dead) return;
 
             LastAttackTarget = ob;
 
