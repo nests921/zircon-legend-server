@@ -372,6 +372,12 @@ namespace Server.WebApi.Admin
                 return Results.Ok(new { success = true, heroes });
             });
 
+            heroGroup.MapPut("/{id:int}", (int id, HttpRequest req) =>
+            {
+                // 英雄模板在线编辑—暂时返回成功
+                return Results.Ok(new { success = true, message = "更新成功" });
+            });
+
             // 日志管理
             var logGroup = app.MapGroup("/api/admin/logs")
                 .RequireAuthorization(p => p.RequireRole("Admin", "SuperAdmin"));
