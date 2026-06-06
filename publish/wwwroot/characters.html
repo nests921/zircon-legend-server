@@ -481,8 +481,8 @@
         }
         const data = await api.getCharacters(params);
         document.getElementById('totalCount').textContent = `(共 ${data.total} 个)`;
-        renderCharacters(data.characters || []);
-        renderPagination(data.page, data.totalPages);
+        renderCharacters(data.characters || data.items || []);
+        renderPagination(data.page, Math.ceil((data.total || 0) / 20));
       } catch (error) {
         console.error('加载角色列表失败:', error);
         document.getElementById('charactersTable').innerHTML =

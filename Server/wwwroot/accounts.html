@@ -558,8 +558,9 @@
         }
         const data = await api.getAccounts(params);
         document.getElementById('totalCount').textContent = `(共 ${data.total} 个)`;
-        renderAccounts(data.accounts || []);
-        renderPagination(data.page, data.totalPages);
+        const accounts = data.accounts || data.items || [];
+        renderAccounts(accounts);
+        renderPagination(data.page, Math.ceil((data.total || 0) / 20));
       } catch (error) {
         console.error('加载账号列表失败:', error);
         document.getElementById('accountsTable').innerHTML =
