@@ -188,6 +188,14 @@ namespace Server.WebApi.Admin
                 return Results.Ok(new { success = true, castles });
             });
 
+            castleGroup.MapGet("/sieges", () =>
+            {
+                var sieges = Zircon.Server.Models.Castles.CastleSiegeManager.ActiveSieges.Values
+                    .Select(s => new { castleId = s.CastleId, phase = s.Phase.ToString(), castleName = s.CastleDef?.Name ?? "" })
+                    .ToList();
+                return Results.Ok(new { success = true, sieges });
+            });
+
             // 英雄管理
             var heroGroup = app.MapGroup("/api/admin/heroes")
                 .RequireAuthorization(p => p.RequireRole("Admin", "SuperAdmin"));
