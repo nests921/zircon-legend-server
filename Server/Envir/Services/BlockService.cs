@@ -24,6 +24,13 @@ namespace Server.Envir
         public static void LoadBlock()
         {
             dictDeviceBlock.Clear();
+
+            if (!File.Exists(@"./datas/block_devices.txt"))
+            {
+                LogService.Log("设备封禁列表文件不存在，跳过加载。");
+                return;
+            }
+
             try
             {
                 using var stream = new StreamReader(@"./datas/block_devices.txt");
