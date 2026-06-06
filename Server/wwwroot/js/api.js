@@ -481,6 +481,10 @@ const api = {
     return this.post('/api/admin/database/restore', { id });
   },
 
+  async saveBotTemplates(templates) {
+    return this.post('/api/admin/bots/templates', { templates });
+  },
+
   // ====================================
   // 在线玩家
   // ====================================

@@ -320,6 +320,19 @@ namespace Server.WebApi.Admin
                 });
             });
 
+            botGroup.MapPost("/templates", (HttpRequest req) =>
+            {
+                using var reader = new StreamReader(req.Body);
+                var json = reader.ReadToEnd();
+                var body = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json);
+                if (body == null || !body.TryGetValue("templates", out var tmpl)) return Results.BadRequest(new { success = false });
+
+                var dir = "./datas/bots/chat/";
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(Path.Combine(dir, "通用.txt"), string.Join("\n", tmpl.EnumerateArray().Select(e => e.GetString() ?? "")));
+                return Results.Ok(new { success = true, message = "保存成功" });
+            });
+
             // 阵营管理
             var factionGroup = app.MapGroup("/api/admin/factions")
                 .RequireAuthorization(p => p.RequireRole("Admin", "SuperAdmin"));
