@@ -14055,13 +14055,18 @@ namespace Zircon.Server.Models
         {
             Cell cell = CurrentMap.GetCell(location);
 
-            if (cell == null || cell.Objects == null) return false;
+            if (cell == null || cell.Objects == null)
+            {
+                LogService.Log($"ATTACK_LOC: {Name} 攻击位置({location.X},{location.Y}) 无对象");
+                return false;
+            }
 
             bool result = false;
+            LogService.Log($"ATTACK_LOC: {Name} 攻击位置({location.X},{location.Y}) 找到{cell.Objects.Count}个对象");
 
             foreach (MapObject ob in cell.Objects)
             {
-                if (!CanAttackTarget(ob)) continue;
+                if (!CanAttackTarget(ob)) { LogService.Log($"ATTACK_LOC: 跳过{ob.Name}(不可攻击)"); continue; }
 
                 int delay = 300;
                 foreach (UserMagic magic in magics)
