@@ -563,6 +563,35 @@
           'WebApiJwtSecret': { label: 'JWT密钥', desc: 'JWT令牌签名密钥(至少32字符)', type: 'String', restart: true },
           'WebApiJwtExpiration': { label: 'JWT过期时间', desc: 'JWT令牌过期时间(分钟)', type: 'Int32', restart: false }
         }
+      },
+      'WebSocket': {
+        name: 'WebSocket设置',
+        icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>',
+        items: {
+          'WebSocketPort': { label: 'WebSocket端口', desc: 'WebSocket服务端口', type: 'Int32', restart: true },
+          'EnableMicroClient': { label: '启用微端', desc: '是否启用微端客户端', type: 'Boolean', restart: true },
+          'EnableH5Client': { label: '启用H5端', desc: '是否启用H5浏览器端', type: 'Boolean', restart: true },
+          'EnableMobileClient': { label: '启用移动端', desc: '是否启用移动客户端', type: 'Boolean', restart: true },
+          'EnablePacketCompression': { label: '启用压缩', desc: '是否启用WebSocket数据压缩', type: 'Boolean', restart: false },
+          'CompressionThresholdBytes': { label: '压缩阈值', desc: '超过此字节数才压缩', type: 'Int32', restart: false }
+        }
+      },
+      'DualDatabase': {
+        name: '双数据库设置',
+        icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>',
+        items: {
+          'EnableDualDatabase': { label: '启用双库', desc: '是否启用双数据库冗余', type: 'Boolean', restart: true },
+          'SecondaryDatabaseConnectionString': { label: '备库连接串', desc: '备库连接字符串', type: 'String', restart: true },
+          'SecondaryDatabaseType': { label: '备库类型', desc: 'mysql/postgresql/sqlite', type: 'String', restart: true },
+          'EnableAutoFailover': { label: '自动故障转移', desc: '主库故障自动切备库', type: 'Boolean', restart: false },
+          'AutoBackupIntervalHours': { label: '自动备份间隔', desc: '自动备份间隔(小时)', type: 'Int32', restart: false },
+          'BackupDirectory': { label: '备份目录', desc: '备份文件存放目录', type: 'String', restart: false }
+        }
+      },
+      'General': {
+        name: '通用设置',
+        icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle></svg>',
+        items: {}
       }
     };
 
@@ -628,7 +657,7 @@
           for (const [section, items] of Object.entries(apiData.sections)) {
             configData[section] = {};
             for (const item of items) {
-              configData[section][item.property] = item.value;
+              configData[section][item.property] = { value: item.value, displayName: item.displayName || item.property };
             }
           }
         }
@@ -666,10 +695,12 @@
         container.appendChild(titleDiv);
 
         // 遍历该 section 的所有属性
-        for (const [key, value] of Object.entries(sectionData)) {
+        for (const [key, valObj] of Object.entries(sectionData)) {
           try {
-            const itemMeta = (sectionMeta?.items && sectionMeta.items[key]) || { label: key, type: 'String', desc: '' };
-            const card = createConfigCard(sectionKey, key, itemMeta, value);
+            const rawValue = (valObj && typeof valObj === 'object') ? valObj.value : valObj;
+            const displayName = (valObj && typeof valObj === 'object') ? (valObj.displayName || key) : key;
+            const itemMeta = (sectionMeta?.items && sectionMeta.items[key]) || { label: displayName, type: 'String', desc: '' };
+            const card = createConfigCard(sectionKey, key, itemMeta, rawValue);
             card.classList.add('config-section-group');
             card.dataset.section = sectionKey;
             container.appendChild(card);
@@ -783,13 +814,8 @@
       const card = document.getElementById(`card-${section}-${key}`);
       const input = document.getElementById(`input-${section}-${key}`);
 
-      // 获取原始值（区分运行时配置和 INI 配置）
-      let originalValue;
-      if (fullKey === 'Control.OnlyAdminLogin') {
-        originalValue = originalData[section]?.[key];
-      } else {
-        originalValue = originalData[section]?.[key];
-      }
+      let origItem = originalData[section]?.[key];
+      let originalValue = (origItem && typeof origItem === 'object') ? origItem.value : origItem;
 
       // Update checkbox label
       if (input && input.type === 'checkbox') {
@@ -813,7 +839,12 @@
 
       // Update config data
       if (!configData[section]) configData[section] = {};
-      configData[section][key] = value;
+      const existing = configData[section][key];
+      if (existing && typeof existing === 'object') {
+        existing.value = value;
+      } else {
+        configData[section][key] = { value, displayName: key };
+      }
 
       // Update save bar
       updateSaveBar();
@@ -855,9 +886,10 @@
         // Save each modified config
         for (const fullKey of modifiedKeys) {
           const [section, key] = fullKey.split('.');
-          const value = configData[section][key];
+          const item = configData[section]?.[key];
+          const value = (item && typeof item === 'object') ? item.value : item;
 
-          await api.put(`/api/admin/config/${encodeURIComponent(key)}`, { value: String(value) });
+          await api.put(`/api/admin/config/${encodeURIComponent(key)}`, { value: String(value ?? '') });
         }
 
         alert('配置保存成功！部分配置需要重启服务器才能生效。');
