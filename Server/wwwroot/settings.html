@@ -572,8 +572,6 @@
 
     let configData = {};
     let originalData = {};
-    let runtimeData = {};
-    let originalRuntimeData = {};
     let modifiedKeys = new Set();
 
     document.addEventListener('DOMContentLoaded', async () => {
@@ -636,15 +634,7 @@
         }
         originalData = JSON.parse(JSON.stringify(configData));
 
-        // 处理运行时配置
-        runtimeData = {
-          'OnlyAdminLogin': runtimeResult.onlyAdminLogin
-        };
-        originalRuntimeData = JSON.parse(JSON.stringify(runtimeData));
-
-        // 将运行时配置合并到 Control 分组数据中用于显示
-        if (!configData['Control']) configData['Control'] = {};
-        configData['Control']['OnlyAdminLogin'] = runtimeResult.onlyAdminLogin ? 'True' : 'False';
+        // OnlyAdminLogin 已在 configData['Control'] 中，无需额外处理
 
         renderConfigCards();
       } catch (error) {
@@ -784,13 +774,8 @@
       const card = document.getElementById(`card-${section}-${key}`);
       const input = document.getElementById(`input-${section}-${key}`);
 
-      // 获取原始值（区分运行时配置和 INI 配置）
-      let originalValue;
-      if (fullKey === 'Control.OnlyAdminLogin') {
-        originalValue = originalRuntimeData['OnlyAdminLogin'] ? 'True' : 'False';
-      } else {
-        originalValue = originalData[section]?.[key];
-      }
+      // 获取原始值
+      let originalValue = originalData[section]?.[key];
 
       // Update checkbox label
       if (input && input.type === 'checkbox') {
@@ -835,8 +820,7 @@
       configData = JSON.parse(JSON.stringify(originalData));
       // 恢复运行时配置
       if (!configData['Control']) configData['Control'] = {};
-      configData['Control']['OnlyAdminLogin'] = originalRuntimeData['OnlyAdminLogin'] ? 'True' : 'False';
-      runtimeData = JSON.parse(JSON.stringify(originalRuntimeData));
+      configData['Control']['OnlyAdminLogin'] = originalData['Control']?.['OnlyAdminLogin'] || 'False';
       modifiedKeys.clear();
       renderConfigCards();
       updateSaveBar();
@@ -854,7 +838,6 @@
 
       try {
         // 分离运行时配置和 INI 配置
-        const runtimeKeys = ['Control.OnlyAdminLogin'];
 
         // Save each modified config
         for (const fullKey of modifiedKeys) {
@@ -866,7 +849,6 @@
 
         alert('配置保存成功！部分配置需要重启服务器才能生效。');
         originalData = JSON.parse(JSON.stringify(configData));
-        originalRuntimeData = JSON.parse(JSON.stringify(runtimeData));
         modifiedKeys.clear();
         renderConfigCards();
         updateSaveBar();
