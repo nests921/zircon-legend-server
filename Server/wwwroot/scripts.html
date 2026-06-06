@@ -273,7 +273,7 @@
     async function loadFileTree() {
       try {
         const data = await api.getScripts();
-        fileTreeData = data.tree || data.files || data || [];
+        fileTreeData = data.scripts || data.tree || data.files || [];
         renderFileTree(fileTreeData);
       } catch (err) {
         console.error('加载文件树失败:', err);
