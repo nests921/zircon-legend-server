@@ -356,7 +356,7 @@
           <button class="detail-tab-btn" data-tab="equip" onclick="switchDetailTab('equip')">装备 (<span id="equipCount">0</span>)</button>
           <button class="detail-tab-btn" data-tab="inventory" onclick="switchDetailTab('inventory')">背包 (<span id="invCount">0</span>)</button>
           <button class="detail-tab-btn" data-tab="skills" onclick="switchDetailTab('skills')">技能 (<span id="skillCount">0</span>)</button>
-          <button class="detail-tab-btn" data-tab="stats" onclick="switchDetailTab('stats')">属性</button>
+          <button class="detail-tab-btn" data-tab="stats" onclick="switchDetailTab('stats')">修炼</button>
         </div>
         <div id="detailTabBasic" class="detail-tab-content active"></div>
         <div id="detailTabEquip" class="detail-tab-content"></div>
@@ -808,12 +808,12 @@
           '</div>'
         ].join('\n');
 
-        // 装备 Tab
-        if (data.equipment && data.equipment.length > 0) {
+        // 装备 Tab — 显示 inventory（背包）: slot >= 40
+        if (data.inventory && data.inventory.length > 0) {
           document.getElementById('detailTabEquip').innerHTML = [
             '<table class="data-table">',
             '  <thead><tr><th>槽位</th><th>名称</th><th>数量</th><th>持久度</th></tr></thead>',
-            '  <tbody>' + data.equipment.map(function(e) {
+            '  <tbody>' + data.inventory.map(function(e) {
               return '<tr><td>' + e.slot + '</td><td>' + escapeHtml(e.itemName) + '</td><td>' + e.count + '</td><td>' + e.durability + '/' + e.maxDurability + '</td></tr>';
             }).join('') + '</tbody>',
             '</table>'
@@ -822,12 +822,12 @@
           document.getElementById('detailTabEquip').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">未穿戴任何装备</p>';
         }
 
-        // 背包 Tab
-        if (data.inventory && data.inventory.length > 0) {
+        // 背包 Tab — 显示 equipment（装备）: slot < 40
+        if (data.equipment && data.equipment.length > 0) {
           document.getElementById('detailTabInventory').innerHTML = [
             '<table class="data-table">',
             '  <thead><tr><th>槽位</th><th>名称</th><th>数量</th><th>持久度</th></tr></thead>',
-            '  <tbody>' + data.inventory.map(function(i) {
+            '  <tbody>' + data.equipment.map(function(i) {
               return '<tr><td>' + i.slot + '</td><td>' + escapeHtml(i.itemName) + '</td><td>' + i.count + '</td><td>' + i.durability + '/' + i.maxDurability + '</td></tr>';
             }).join('') + '</tbody>',
             '</table>'
@@ -850,17 +850,22 @@
           document.getElementById('detailTabSkills').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">未学习任何技能</p>';
         }
 
-        // 属性 Tab
-        if (data.stats && data.stats.length > 0) {
+        // 修炼 Tab — 显示技能修炼等级
+        if (data.skills && data.skills.length > 0) {
+          var skillLevels = ['未修炼', '初级', '中级', '高级', '专家', '大师', '宗师'];
           document.getElementById('detailTabStats').innerHTML = [
-            '<div class="stats-grid">',
-            data.stats.map(function(s) {
-              return '<div class="stat-item"><span class="stat-name">' + escapeHtml(s.statName) + '</span><span class="stat-value">' + s.value + '</span></div>';
-            }).join(''),
-            '</div>'
+            '<table class="data-table">',
+            '  <thead><tr><th>技能名称</th><th>修炼等级</th><th>进度</th></tr></thead>',
+            '  <tbody>' + data.skills.map(function(s) {
+              var lv = Math.min(s.level || 0, 6);
+              var bar = Math.min(100, (lv / 6) * 100);
+              return '<tr><td>' + escapeHtml(s.name) + '</td><td>' + (skillLevels[lv] || 'Lv.' + s.level) + '</td>'
+                + '<td><div style="background:#333;border-radius:3px;height:8px;width:100px;"><div style="background:linear-gradient(90deg,#c8a040,#f0c040);height:8px;border-radius:3px;width:' + bar + '%;"></div></div></td></tr>';
+            }).join('') + '</tbody>',
+            '</table>'
           ].join('\n');
         } else {
-          document.getElementById('detailTabStats').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">无属性数据</p>';
+          document.getElementById('detailTabStats').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">暂无修炼数据</p>';
         }
 
         switchDetailTab('basic');
