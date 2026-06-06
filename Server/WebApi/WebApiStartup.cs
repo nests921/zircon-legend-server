@@ -160,6 +160,7 @@ namespace Server.WebApi
             // 管理面板 API
             GameDataAdminEndpoints.Map(app);   // 物品/怪物/技能管理
             ConfigAdminEndpoints.Map(app);     // 配置管理
+            SystemAdminEndpoints.Map(app);     // GM命令/脚本/数据库/插件
             StreamEndpoints.Map(app);          // SSE 实时数据流
 
             // 健康检查（无需认证）
