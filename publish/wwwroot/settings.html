@@ -576,8 +576,8 @@
         return;
       }
       loadUserInfo();
-      renderNavButtons();
       await loadConfig();
+      renderNavButtons();
     });
 
     function loadUserInfo() {
@@ -594,15 +594,17 @@
       nav.innerHTML = '';
       let isFirst = true;
       for (const section of Object.keys(configData)) {
-        if (!configData[section] || Object.keys(configData[section]).length === 0) continue;
-        const meta = configMeta[section];
-        const btn = document.createElement('button');
-        btn.className = 'config-nav-btn' + (isFirst ? ' active' : '');
-        btn.dataset.section = section;
-        btn.textContent = meta ? meta.name : section;
-        btn.onclick = () => filterBySection(section);
-        nav.appendChild(btn);
-        isFirst = false;
+        try {
+          if (!configData[section] || Object.keys(configData[section]).length === 0) continue;
+          const meta = configMeta[section];
+          const btn = document.createElement('button');
+          btn.className = 'config-nav-btn' + (isFirst ? ' active' : '');
+          btn.dataset.section = section;
+          btn.textContent = meta ? meta.name : section;
+          btn.onclick = () => filterBySection(section);
+          nav.appendChild(btn);
+          isFirst = false;
+        } catch(e) { console.error('nav btn error:', section, e); }
       }
     }
 
