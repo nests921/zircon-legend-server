@@ -891,7 +891,7 @@
         return;
       }
 
-      tbody.innerHTML = filteredItems.map(item => `
+      tbody.innerHTML = items.map(item => `
         <tr>
           <td><code>${item.index}</code></td>
           <td><strong>${escapeHtml(item.name)}</strong></td>
