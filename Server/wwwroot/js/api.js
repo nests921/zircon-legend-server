@@ -660,6 +660,15 @@ const api = {
     return this.delete(`/api/admin/characters/${encodeURIComponent(name)}`);
   },
 
+  /**
+   * 获取角色详情
+   * @param {string} name - 角色名
+   * @returns {Promise<object>}
+   */
+  async getCharacterDetail(name) {
+    return this.get(`/api/admin/characters/${encodeURIComponent(name)}`);
+  },
+
   // ====================================
   // 日志管理
   // ====================================

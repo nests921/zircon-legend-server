@@ -342,6 +342,34 @@
     </div>
   </div>
 
+  <!-- 角色详情模态框 -->
+  <div id="detailModal" class="modal" style="display: none;">
+    <div class="modal-overlay" onclick="hideCharacterDetail()"></div>
+    <div class="modal-content modal-detail">
+      <div class="modal-header">
+        <h3 id="detailTitle">角色详情</h3>
+        <button class="btn btn-ghost btn-sm" onclick="hideCharacterDetail()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-tabs">
+          <button class="detail-tab-btn active" data-tab="basic" onclick="switchDetailTab('basic')">基本信息</button>
+          <button class="detail-tab-btn" data-tab="equip" onclick="switchDetailTab('equip')">装备 (<span id="equipCount">0</span>)</button>
+          <button class="detail-tab-btn" data-tab="inventory" onclick="switchDetailTab('inventory')">背包 (<span id="invCount">0</span>)</button>
+          <button class="detail-tab-btn" data-tab="skills" onclick="switchDetailTab('skills')">技能 (<span id="skillCount">0</span>)</button>
+          <button class="detail-tab-btn" data-tab="stats" onclick="switchDetailTab('stats')">属性</button>
+        </div>
+        <div id="detailTabBasic" class="detail-tab-content active"></div>
+        <div id="detailTabEquip" class="detail-tab-content"></div>
+        <div id="detailTabInventory" class="detail-tab-content"></div>
+        <div id="detailTabSkills" class="detail-tab-content"></div>
+        <div id="detailTabStats" class="detail-tab-content"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="hideCharacterDetail()">关闭</button>
+      </div>
+    </div>
+  </div>
+
   <style>
     .form-input {
       width: 100%;
@@ -445,6 +473,93 @@
       padding: 1rem 1.25rem;
       border-top: 1px solid var(--border-color);
     }
+    .btn-view { background: #10b981; color: white; border-color: #10b981; }
+    .btn-view:hover { background: #059669; border-color: #059669; }
+    .modal-detail { max-width: 720px; }
+    .detail-tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 1rem;
+    }
+    .detail-tab-btn {
+      padding: 0.6rem 1.2rem;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 0.875rem;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .detail-tab-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-tertiary);
+    }
+    .detail-tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .detail-tab-content { display: none; }
+    .detail-tab-content.active { display: block; }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+    .detail-item {
+      display: flex;
+      flex-direction: column;
+      padding: 0.5rem 0.75rem;
+      background: var(--bg-tertiary);
+      border-radius: 6px;
+    }
+    .detail-item label {
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+      margin-bottom: 0.25rem;
+    }
+    .detail-item span {
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+    .badge-online {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      background: rgba(16, 185, 129, 0.2);
+      color: #10b981;
+      font-weight: 600;
+    }
+    .badge-offline {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      background: rgba(107, 114, 128, 0.2);
+      color: var(--text-tertiary);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+    }
+    .stat-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.4rem 0.75rem;
+      background: var(--bg-tertiary);
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    .stat-name { color: var(--text-secondary); }
+    .stat-value { color: var(--text-primary); font-weight: 600; }
+    @media (max-width: 600px) {
+      .detail-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
   </style>
 
   <script src="js/theme.js"></script>
@@ -536,6 +651,13 @@
           <td>${genderMap[char.gender] || char.gender}</td>
           <td>${formatDate(char.lastLogin)}</td>
           <td>
+            <button class="btn btn-view btn-sm" onclick="showCharacterDetail('${escapeHtml(char.name)}')" title="查看详情">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              查看
+            </button>
             <button class="btn btn-info btn-sm" onclick="showLevelModal('${escapeHtml(char.name)}', ${char.level})" title="调整等级">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
@@ -646,6 +768,119 @@
       } catch (error) {
         alert('删除失败: ' + error.message);
       }
+    }
+
+    // 角色详情相关
+    async function showCharacterDetail(name) {
+      try {
+        const data = await api.getCharacterDetail(name);
+
+        const classMap = {
+          'Warrior': '战士',
+          'Wizard': '法师',
+          'Taoist': '道士',
+          'Assassin': '刺客'
+        };
+
+        const genderMap = {
+          'Male': '男',
+          'Female': '女'
+        };
+
+        document.getElementById('detailTitle').textContent = '角色详情 - ' + escapeHtml(data.name);
+        document.getElementById('equipCount').textContent = data.equipment ? data.equipment.length : 0;
+        document.getElementById('invCount').textContent = data.inventory ? data.inventory.length : 0;
+        document.getElementById('skillCount').textContent = data.skills ? data.skills.length : 0;
+
+        // 基本信息 Tab
+        document.getElementById('detailTabBasic').innerHTML = [
+          '<div class="detail-grid">',
+          '  <div class="detail-item"><label>角色名</label><span>' + escapeHtml(data.name) + '</span></div>',
+          '  <div class="detail-item"><label>所属账号</label><span>' + escapeHtml(data.accountEmail) + '</span></div>',
+          '  <div class="detail-item"><label>职业</label><span>' + (classMap[data.class] || data.class) + '</span></div>',
+          '  <div class="detail-item"><label>性别</label><span>' + (genderMap[data.gender] || data.gender) + '</span></div>',
+          '  <div class="detail-item"><label>等级</label><span>' + data.level + '</span></div>',
+          '  <div class="detail-item"><label>金币</label><span>' + (data.gold || 0).toLocaleString() + '</span></div>',
+          '  <div class="detail-item"><label>元宝</label><span>' + (data.gameGold || 0).toLocaleString() + '</span></div>',
+          '  <div class="detail-item"><label>当前地图</label><span>' + escapeHtml(data.mapName || '-') + '</span></div>',
+          '  <div class="detail-item"><label>PK值</label><span>' + (data.pkPoints ?? 0) + '</span></div>',
+          '  <div class="detail-item"><label>在线状态</label><span class="' + (data.isOnline ? 'badge-online' : 'badge-offline') + '">' + (data.isOnline ? '在线' : '离线') + '</span></div>',
+          '</div>'
+        ].join('\n');
+
+        // 装备 Tab
+        if (data.equipment && data.equipment.length > 0) {
+          document.getElementById('detailTabEquip').innerHTML = [
+            '<table class="data-table">',
+            '  <thead><tr><th>槽位</th><th>名称</th><th>数量</th><th>持久度</th></tr></thead>',
+            '  <tbody>' + data.equipment.map(function(e) {
+              return '<tr><td>' + e.slot + '</td><td>' + escapeHtml(e.itemName) + '</td><td>' + e.count + '</td><td>' + e.durability + '/' + e.maxDurability + '</td></tr>';
+            }).join('') + '</tbody>',
+            '</table>'
+          ].join('\n');
+        } else {
+          document.getElementById('detailTabEquip').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">未穿戴任何装备</p>';
+        }
+
+        // 背包 Tab
+        if (data.inventory && data.inventory.length > 0) {
+          document.getElementById('detailTabInventory').innerHTML = [
+            '<table class="data-table">',
+            '  <thead><tr><th>槽位</th><th>名称</th><th>数量</th><th>持久度</th></tr></thead>',
+            '  <tbody>' + data.inventory.map(function(i) {
+              return '<tr><td>' + i.slot + '</td><td>' + escapeHtml(i.itemName) + '</td><td>' + i.count + '</td><td>' + i.durability + '/' + i.maxDurability + '</td></tr>';
+            }).join('') + '</tbody>',
+            '</table>'
+          ].join('\n');
+        } else {
+          document.getElementById('detailTabInventory').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">背包为空</p>';
+        }
+
+        // 技能 Tab
+        if (data.skills && data.skills.length > 0) {
+          document.getElementById('detailTabSkills').innerHTML = [
+            '<table class="data-table">',
+            '  <thead><tr><th>技能名称</th><th>等级</th></tr></thead>',
+            '  <tbody>' + data.skills.map(function(s) {
+              return '<tr><td>' + escapeHtml(s.name) + '</td><td>' + s.level + '</td></tr>';
+            }).join('') + '</tbody>',
+            '</table>'
+          ].join('\n');
+        } else {
+          document.getElementById('detailTabSkills').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">未学习任何技能</p>';
+        }
+
+        // 属性 Tab
+        if (data.stats && data.stats.length > 0) {
+          document.getElementById('detailTabStats').innerHTML = [
+            '<div class="stats-grid">',
+            data.stats.map(function(s) {
+              return '<div class="stat-item"><span class="stat-name">' + escapeHtml(s.statName) + '</span><span class="stat-value">' + s.value + '</span></div>';
+            }).join(''),
+            '</div>'
+          ].join('\n');
+        } else {
+          document.getElementById('detailTabStats').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">无属性数据</p>';
+        }
+
+        switchDetailTab('basic');
+        document.getElementById('detailModal').style.display = 'flex';
+      } catch (error) {
+        alert('获取角色详情失败: ' + error.message);
+      }
+    }
+
+    function hideCharacterDetail() {
+      document.getElementById('detailModal').style.display = 'none';
+    }
+
+    function switchDetailTab(tab) {
+      document.querySelectorAll('.detail-tab-btn').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+      });
+      document.querySelectorAll('.detail-tab-content').forEach(function(c) {
+        c.classList.toggle('active', c.id === 'detailTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
+      });
     }
   </script>
 </body>
