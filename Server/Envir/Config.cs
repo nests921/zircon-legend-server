@@ -96,7 +96,7 @@ namespace Server.Envir
             ExperienceRate  = 0;
             DropRate = 0;
             GoldRate = 0;
-            技能低等级经验倍率 = 0;
+            技能低等级经验倍率 = 100;
             CompanionRate = 0;
 
             // 双数据库默认值
@@ -309,7 +309,7 @@ namespace Server.Envir
         public static int ExperienceRate { get; set; }
         public static int DropRate { get; set; }
         public static int GoldRate { get; set; }
-        public static int SkillLowLevelExpMultiplier { get; set; } = 1;
+        public static int SkillLowLevelExpMultiplier { get; set; } = 100;
         [Obsolete("使用 SkillLowLevelExpMultiplier", false)]
         public static int 技能低等级经验倍率 { get => SkillLowLevelExpMultiplier; set => SkillLowLevelExpMultiplier = value; }
         public static int CompanionRate { get; set; }
