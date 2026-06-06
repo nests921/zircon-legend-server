@@ -14089,7 +14089,8 @@ namespace Zircon.Server.Models
 
         public void Attack(MapObject ob, List<UserMagic> magics, bool primary, int extra)
         {
-            if (ob == null || ob.Node == null || ob.Dead) return;
+            LogService.Log($"ATTACK_HIT: {Name} → {ob?.Name} primary={primary} ob.dead={ob?.Dead}");
+            if (ob == null || ob.Node == null || ob.Dead) { LogService.Log($"ATTACK_HIT: 跳过 ob.null={ob==null} node.null={ob?.Node==null} dead={ob?.Dead}"); return; }
 
             LastAttackTarget = ob;
 
