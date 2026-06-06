@@ -682,6 +682,7 @@ namespace Server.Envir
         public static void EnvirLoop()
         {
             Now = Time.Now;
+            StartTime = Now;
             DateTime DBTime = Now + Config.DBSaveDelay;
 
             StartEnvir();

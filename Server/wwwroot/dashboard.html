@@ -538,7 +538,7 @@
         // 更新服务器状态
         const statusEl = document.getElementById('serverStatus');
         const statusIcon = document.getElementById('statusIcon');
-        if (data.server?.status === 'running' || data.running) {
+        if (data.status === 'healthy' || data.server?.status === 'running' || data.running) {
           statusEl.className = 'status-indicator online';
           statusEl.textContent = '运行中';
           statusIcon.className = 'stat-icon success';

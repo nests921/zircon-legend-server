@@ -325,10 +325,14 @@
         document.getElementById('dbModeSelect').value = mode;
 
         // 备份列表
-        const backups = status.backups || status.backupList || [];
-        renderBackups(backups);
+        const backupItems = status.backups || status.backupList || [];
+        renderBackups(backupItems);
       } catch (err) {
         console.error('加载数据库状态失败:', err);
+        document.getElementById('masterStatus').textContent = '加载失败';
+        document.getElementById('masterStatus').className = 'status-indicator offline';
+        document.getElementById('backupStatus').textContent = '加载失败';
+        document.getElementById('backupStatus').className = 'status-indicator offline';
       }
     }
 

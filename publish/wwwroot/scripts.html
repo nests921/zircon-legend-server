@@ -315,20 +315,27 @@
     }
 
     let foldersExpanded = {};
+    function getFolderDepth(el) {
+      // 从 padding-left 估算文件夹层级深度
+      const style = el.style.paddingLeft;
+      if (style) return parseFloat(style) / 1.25;
+      return 0;
+    }
     function toggleFolder(el) {
       const key = el.textContent.trim();
       foldersExpanded[key] = !foldersExpanded[key];
-      const next = el.nextElementSibling;
-      if (next && next.classList.contains('file-item')) {
-        next.style.display = foldersExpanded[key] ? 'none' : '';
-      }
+      const depth = getFolderDepth(el);
       const parent = el.parentElement;
       const siblings = Array.from(parent.children);
       const idx = siblings.indexOf(el);
+
       for (let i = idx + 1; i < siblings.length; i++) {
-        if (siblings[i].classList.contains('file-item')) {
-          siblings[i].style.display = foldersExpanded[key] ? 'none' : '';
-        } else break;
+        const sib = siblings[i];
+        if (!sib.classList.contains('file-item')) break;
+        const sibDepth = getFolderDepth(sib);
+        // 遇到同层或更浅层级的文件夹/文件则停止
+        if (sibDepth <= depth) break;
+        sib.style.display = foldersExpanded[key] ? 'none' : '';
       }
     }
 

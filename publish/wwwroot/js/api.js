@@ -330,16 +330,20 @@ const api = {
    * @param {number} index - 数据库索引
    * @returns {Promise<any>}
    */
-  async switchDb(index) {
-    return this.post('/api/admin/database/switch', { index });
+  async switchDb(index = null) {
+    if (index !== null) {
+      return this.post('/api/admin/database/switch', { index });
+    }
+    return this.post('/api/admin/database/switch');
   },
 
   /**
    * 备份数据库
    * @returns {Promise<any>}
    */
-  async backupDb() {
-    return this.post('/api/admin/database/backup');
+  async backupDb(label) {
+    const body = label ? { label } : {};
+    return this.post('/api/admin/database/backup', body);
   },
 
   /**
@@ -412,7 +416,7 @@ const api = {
    * @returns {Promise<any>}
    */
   async updateConfig(key, value) {
-    return this.put('/api/admin/config', { key, value });
+    return this.put(`/api/admin/config/${encodeURIComponent(key)}`, { value });
   },
 
   /**
@@ -482,6 +486,36 @@ const api = {
    */
   async getOnlinePlayers() {
     return this.get('/api/admin/players/online');
+  },
+
+  // ====================================
+  // 游戏数据（物品/怪物/技能）
+  // ====================================
+
+  /**
+   * 获取物品列表
+   * @param {object} params - 分页/搜索参数
+   * @returns {Promise<object>}
+   */
+  async getItems(params = {}) {
+    return this.get('/api/admin/items', params);
+  },
+
+  /**
+   * 获取怪物列表
+   * @param {object} params - 分页/搜索参数
+   * @returns {Promise<object>}
+   */
+  async getMonsters(params = {}) {
+    return this.get('/api/admin/monsters', params);
+  },
+
+  /**
+   * 获取技能列表
+   * @returns {Promise<object>}
+   */
+  async getSkills() {
+    return this.get('/api/admin/skills');
   },
 
   // ====================================
