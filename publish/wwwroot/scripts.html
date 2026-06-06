@@ -273,7 +273,38 @@
     async function loadFileTree() {
       try {
         const data = await api.getScripts();
-        fileTreeData = data.scripts || data.tree || data.files || [];
+        const flat = data.scripts || data.tree || data.files || [];
+        if (flat.length > 0 && !flat[0].type) {
+          // 平铺列表转树结构
+          const root = {};
+          flat.forEach(function(f) {
+            var parts = f.path.split('/');
+            var cur = root;
+            for (var i = 0; i < parts.length - 1; i++) {
+              if (!cur[parts[i]]) cur[parts[i]] = { _kids: {} };
+              cur = cur[parts[i]]._kids;
+            }
+            var name = parts[parts.length - 1];
+            cur[name] = { _file: f };
+          });
+          function toTree(node) {
+            var result = [];
+            for (var key in node) {
+              if (node.hasOwnProperty(key)) {
+                var val = node[key];
+                if (val._file) {
+                  result.push({ type: 'file', name: val._file.name, path: val._file.path, size: val._file.size });
+                } else {
+                  result.push({ type: 'folder', name: key, children: toTree(val._kids) });
+                }
+              }
+            }
+            return result;
+          }
+          fileTreeData = toTree(root);
+        } else {
+          fileTreeData = flat;
+        }
         renderFileTree(fileTreeData);
       } catch (err) {
         console.error('加载文件树失败:', err);
@@ -513,18 +544,25 @@ end</pre>
     };
 
     function switchHelpTab(tab) {
-      document.querySelectorAll('.help-tab').forEach(t => t.classList.remove('active'));
-      document.querySelector(\)?.classList.add('active');
+      document.querySelectorAll('.help-tab').forEach(function(t) { t.classList.remove('active'); });
+      var tabs = document.querySelectorAll('.help-tab');
+      for (var i = 0; i < tabs.length; i++) {
+        var onclick = tabs[i].getAttribute('onclick') || '';
+        if (onclick.indexOf("'" + tab + "'") >= 0) {
+          tabs[i].classList.add('active');
+        }
+      }
       document.getElementById('helpContent').innerHTML = helpData[tab] || '';
     }
 
     function insertSnippet(type) {
-      const editor = document.getElementById('codeEditor');
-      const templates = {
-        npc: \,
-        boss: \,
-        quest:       };
-      editor.value = templates[type] || '';
+      var editor = document.getElementById('codeEditor');
+      var t = {
+        npc: 'function main()\n    Say("你好，勇士！")\n    local choice = ShowMenu({"选项一", "选项二", "离开"})\n    if choice == 1 then\n        Say("你选了选项一")\n    elseif choice == 2 then\n        Say("你选了选项二")\n    end\nend\n',
+        boss: 'function OnSpawn(monster)\n    monster:BroadcastMessage("BOSS已降临！")\nend\n\nfunction OnCombatTick(monster)\n    local hp = monster:GetHPPercent()\n    if hp < 50 then\n        monster:SpawnNearby("小怪名称", 3)\n    end\nend\n\nfunction OnDeath(monster, killer)\n    if killer then\n        monster:BroadcastMessage(killer:GetName() .. " 击败了BOSS！")\n    end\nend\n',
+        quest: 'function main()\n    local questId = "任务ID"\n    if not HasQuest(questId) then\n        Say("你需要先接取任务。")\n        return\n    end\n    if GetLevel() < 10 then\n        Say("等级不足10级。")\n        return\n    end\n    if HasItem("任务物品", 1) then\n        TakeItem("任务物品", 1)\n        GiveGold(1000)\n        CompleteQuest(questId)\n        Say("任务完成！")\n    else\n        Say("请收集任务物品。")\n    end\nend\n'
+      };
+      editor.value = t[type] || '';
       editor.focus();
     }
 
