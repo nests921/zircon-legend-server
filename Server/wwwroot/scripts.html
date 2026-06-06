@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .script-layout { display: grid; grid-template-columns: 280px 1fr; gap: 1.25rem; min-height: 500px; }
+    .script-layout { display: grid; grid-template-columns: 230px 1fr 270px; gap: 1rem; min-height: 500px; }
     .file-tree { background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: var(--border-radius-lg); overflow: hidden; }
     .file-tree-header { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-primary); font-family: var(--font-display); font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
     .file-tree-items { padding: 0.5rem; max-height: 500px; overflow-y: auto; }
@@ -25,6 +25,19 @@
     .editor-toolbar-actions { display: flex; gap: 0.5rem; }
     .code-textarea { flex: 1; min-height: 400px; background: var(--bg-tertiary); border: 1px solid var(--border-primary); border-radius: 0 0 var(--border-radius-lg) var(--border-radius-lg); color: var(--text-primary); font-family: var(--font-mono); font-size: 0.9rem; padding: 1rem; resize: vertical; line-height: 1.5; tab-size: 4; }
     .code-textarea:focus { outline: none; border-color: var(--accent-primary); }
+    .help-panel { background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: var(--border-radius-lg); overflow: hidden; display: flex; flex-direction: column; max-height: 600px; }
+    .help-panel-header { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border-primary); display: flex; gap: 0.5rem; }
+    .help-tab { padding: 0.2rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.78rem; color: var(--text-secondary); }
+    .help-tab.active { background: var(--accent-primary); color: #fff; }
+    .help-content { flex: 1; overflow-y: auto; padding: 0.5rem; font-size: 0.78rem; line-height: 1.5; }
+    .help-content h4 { color: #f0c040; margin: 6px 0 3px; font-size: 0.82rem; border-bottom: 1px solid #333; padding-bottom: 2px; }
+    .help-content .api-fn { color: #8cf; font-family: var(--font-mono); font-size: 0.76rem; }
+    .help-content .api-desc { color: var(--text-secondary); margin-bottom: 2px; padding-left: 6px; font-size: 0.74rem; }
+    .help-content code { background: var(--bg-tertiary); padding: 1px 4px; border-radius: 2px; font-size: 0.73rem; color: #f8c040; }
+    .help-content pre { background: var(--bg-tertiary); padding: 5px 8px; border-radius: 4px; font-size: 0.7rem; overflow-x: auto; margin: 3px 0; color: #aaa; }
+    .snippet-btn { display: block; width: 100%; text-align: left; padding: 3px 6px; margin: 2px 0; background: var(--bg-tertiary); border: 1px solid var(--border-primary); border-radius: 4px; color: var(--text-secondary); cursor: pointer; font-size: 0.76rem; }
+    .snippet-btn:hover { border-color: var(--accent-primary); color: var(--text-primary); }
+    @media (max-width: 1300px) { .help-panel { display: none; } }
     .check-result { margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--border-radius); font-size: 0.9rem; }
     .check-result.success { background: var(--color-success-bg); color: var(--color-success); }
     .check-result.error { background: var(--color-error-bg); color: var(--color-error); }
@@ -218,6 +231,16 @@
             </div>
             <textarea class="code-textarea" id="codeEditor" placeholder="选择左侧脚本文件开始编辑..." spellcheck="false" wrap="off"></textarea>
             <div id="checkResult" style="display: none;"></div>
+
+          <!-- 语法帮助面板 -->
+          <div class="help-panel" id="helpPanel">
+            <div class="help-panel-header">
+              <span class="help-tab active" onclick="switchHelpTab('api')">API参考</span>
+              <span class="help-tab" onclick="switchHelpTab('example')">示例</span>
+              <span class="help-tab" onclick="switchHelpTab('tips')">技巧</span>
+            </div>
+            <div class="help-content" id="helpContent"></div>
+          </div>
           </div>
         </div>
       </div>
@@ -398,6 +421,116 @@
     function toggleSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
     function toggleSubmenu(el) { el.classList.toggle('expanded'); }
     function toggleUserMenu() { if (confirm('确定要退出登录吗？')) { logout(); window.location.href = 'index.html'; } }
+
+    // ==================== 语法帮助面板 ====================
+    const helpData = {
+      api: `<h4>🎮 游戏API</h4>
+<div class="api-fn">GiveItem(name, count)</div><div class="api-desc">给玩家物品，name=物品名, count=数量</div>
+<div class="api-fn">TakeItem(name, count)</div><div class="api-desc">扣除玩家物品</div>
+<div class="api-fn">GiveGold(amount)</div><div class="api-desc">给玩家金币</div>
+<div class="api-fn">TeleportTo(mapName)</div><div class="api-desc">传送玩家到指定地图</div>
+<div class="api-fn">Say(text)</div><div class="api-desc">NPC对玩家说话</div>
+<div class="api-fn">ShowMenu(options)</div><div class="api-desc">显示选项菜单，返回选中序号(1-based)</div>
+<h4>🔍 查询API</h4>
+<div class="api-fn">GetLevel()</div><div class="api-desc">获取玩家等级</div>
+<div class="api-fn">HasItem(name, count)</div><div class="api-desc">检查玩家是否有物品</div>
+<div class="api-fn">HasQuest(id)</div><div class="api-desc">检查玩家是否有任务</div>
+<div class="api-fn">GetName()</div><div class="api-desc">获取玩家角色名</div>
+<div class="api-fn">GetMapName()</div><div class="api-desc">获取当前地图名</div>
+<h4>📋 任务API</h4>
+<div class="api-fn">CompleteQuest(id)</div><div class="api-desc">完成任务</div>
+<div class="api-fn">StartQuest(id)</div><div class="api-desc">开始任务</div>
+<h4>⚡ Boss脚本API</h4>
+<div class="api-fn">monster:GetHPPercent()</div><div class="api-desc">获取Boss当前血量百分比</div>
+<div class="api-fn">monster:SetImmobile(bool)</div><div class="api-desc">设置Boss是否不可移动</div>
+<div class="api-fn">monster:SpawnNearby(name, count)</div><div class="api-desc">在Boss附近召唤小怪</div>
+<div class="api-fn">monster:AddBuff(name, duration, props)</div><div class="api-desc">给Boss加Buff</div>
+<div class="api-fn">monster:BroadcastMessage(text)</div><div class="api-desc">全服广播消息</div>`,
+
+      example: `<h4>📝 NPC对话脚本</h4>
+<pre>function main()
+    Say("勇士，你想去哪里冒险？")
+    local choice = ShowMenu({"比奇城", "银杏谷", "盟重省", "我哪也不去"})
+    if choice == 1 then
+        if GetLevel() >= 10 then
+            TeleportTo("比奇城")
+        else
+            Say("你的等级不够！")
+        end
+    elseif choice == 2 then
+        if HasItem("传送卷轴", 1) then
+            TakeItem("传送卷轴", 1)
+            TeleportTo("银杏谷")
+        else
+            Say("你需要传送卷轴！")
+        end
+    end
+end</pre>
+<h4>🎁 任务奖励脚本</h4>
+<pre>function main()
+    if HasQuest("新手任务") then
+        Say("你已完成新手任务！")
+        GiveGold(5000)
+        GiveItem("新手长剑", 1)
+        CompleteQuest("新手任务")
+    else
+        Say("你没有接取新手任务。")
+    end
+end</pre>
+<h4>👹 Boss战斗脚本</h4>
+<pre>function OnCombatTick(monster)
+    local hp = monster:GetHPPercent()
+    if hp < 30 and not monster:HasBuff("狂暴") then
+        monster:AddBuff("狂暴", 30, {AttackSpeed = 0.7})
+        monster:BroadcastMessage("BOSS进入狂暴状态！")
+    end
+end</pre>
+<button class="snippet-btn" onclick="insertSnippet('npc')">📥 插入NPC模板</button>
+<button class="snippet-btn" onclick="insertSnippet('boss')">📥 插入Boss模板</button>
+<button class="snippet-btn" onclick="insertSnippet('quest')">📥 插入任务模板</button>`,
+
+      tips: `<h4>💡 语法提示</h4>
+<div class="api-desc">• Lua 变量默认全局，用 <code>local</code> 声明局部变量</div>
+<div class="api-desc">• 字符串可以用单引号或双引号</div>
+<div class="api-desc">• 注释: <code>--</code> 单行, <code>--[[ ]]</code> 多行</div>
+<div class="api-desc">• <code>nil</code> 表示空值</div>
+<div class="api-desc">• <code>~=</code> 表示不等于</div>
+<div class="api-desc">• <code>..</code> 用于字符串拼接</div>
+<div class="api-desc">• <code>#table</code> 获取表长度</div>
+<h4>🔧 常用函数</h4>
+<div class="api-fn">print(x)</div><div class="api-desc">输出到服务器日志</div>
+<div class="api-fn">type(x)</div><div class="api-desc">获取变量类型</div>
+<div class="api-fn">tostring(x)</div><div class="api-desc">转为字符串</div>
+<div class="api-fn">tonumber(x)</div><div class="api-desc">转为数字</div>
+<div class="api-fn">string.sub(s, i, j)</div><div class="api-desc">截取子串</div>
+<div class="api-fn">math.random(a, b)</div><div class="api-desc">随机整数 [a,b]</div>
+<div class="api-fn">table.insert(t, v)</div><div class="api-desc">插入表元素</div>
+<h4>⚠️ 注意事项</h4>
+<div class="api-desc">• 脚本保存后自动热加载，无需重启</div>
+<div class="api-desc">• 语法错误会阻止脚本加载，但不影响服务器</div>
+<div class="api-desc">• <code>main()</code> 是NPC脚本入口函数</div>
+<div class="api-desc">• <code>OnCombatTick()</code> 是Boss每帧回调</div>`
+    };
+
+    function switchHelpTab(tab) {
+      document.querySelectorAll('.help-tab').forEach(t => t.classList.remove('active'));
+      document.querySelector(\)?.classList.add('active');
+      document.getElementById('helpContent').innerHTML = helpData[tab] || '';
+    }
+
+    function insertSnippet(type) {
+      const editor = document.getElementById('codeEditor');
+      const templates = {
+        npc: \,
+        boss: \,
+        quest:       };
+      editor.value = templates[type] || '';
+      editor.focus();
+    }
+
+    // 初始化帮助面板
+    switchHelpTab('api');
+
   </script>
 </body>
 </html>
