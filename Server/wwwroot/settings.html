@@ -665,11 +665,15 @@
 
         // 遍历该 section 的所有属性
         for (const [key, value] of Object.entries(sectionData)) {
-          const itemMeta = (sectionMeta?.items && sectionMeta.items[key]) || { label: key, type: 'String', desc: '' };
-          const card = createConfigCard(sectionKey, key, itemMeta, value);
-          card.classList.add('config-section-group');
-          card.dataset.section = sectionKey;
-          container.appendChild(card);
+          try {
+            const itemMeta = (sectionMeta?.items && sectionMeta.items[key]) || { label: key, type: 'String', desc: '' };
+            const card = createConfigCard(sectionKey, key, itemMeta, value);
+            card.classList.add('config-section-group');
+            card.dataset.section = sectionKey;
+            container.appendChild(card);
+          } catch(e) {
+            console.error('渲染卡片失败:', sectionKey, key, e);
+          }
         }
       }
 
