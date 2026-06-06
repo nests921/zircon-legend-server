@@ -29,8 +29,65 @@ namespace Server.WebApi.Admin
                     description = c.Description,
                     usage = c.Usage,
                     enabled = !CommandRegistry.IsDisabled(c.Name),
-                    source = c.Source?.Assembly.GetName().Name ?? "unknown"
+                    source = c.Source?.Assembly.GetName().Name ?? "unknown",
+                    isNew = true
                 }).ToList();
+
+                // 补充旧的 GM 命令（PlayerGMCommands 中的传统命令）
+                var legacyCmds = new[]
+                {
+                    new { name="MAP", minLevel="Observer", requireGM=false, desc="飞到指定地图", usage="@MAP 地图名" },
+                    new { name="GOTO", minLevel="Observer", requireGM=false, desc="飞到指定角色身边", usage="@GOTO 角色名" },
+                    new { name="RECALL", minLevel="Observer", requireGM=false, desc="召唤玩家到身边", usage="@RECALL 角色名" },
+                    new { name="MAKE", minLevel="Observer", requireGM=true, desc="创建物品", usage="@MAKE 物品名 [数量]" },
+                    new { name="LEVEL", minLevel="Observer", requireGM=true, desc="调整等级", usage="@LEVEL [角色名] 等级" },
+                    new { name="GIVESKILLS", minLevel="Observer", requireGM=true, desc="学习全部技能到3级", usage="@GIVESKILLS" },
+                    new { name="在线统计", minLevel="Observer", requireGM=false, desc="查看在线统计", usage="@在线统计" },
+                    new { name="在线角色", minLevel="Observer", requireGM=false, desc="列出在线角色", usage="@在线角色" },
+                    new { name="监控在线", minLevel="Observer", requireGM=false, desc="切换在线监控", usage="@监控在线" },
+                    new { name="角色关联", minLevel="Observer", requireGM=false, desc="查询同设备角色", usage="@角色关联 [角色名]" },
+                    new { name="找怪物", minLevel="Observer", requireGM=false, desc="寻找并传送到怪物", usage="@找怪物 怪物名" },
+                    new { name="角色信息", minLevel="Observer", requireGM=false, desc="查看角色摘要", usage="@角色信息 [账号] 角色名" },
+                    new { name="GLOBALBAN", minLevel="Observer", requireGM=true, desc="禁止公共喊话", usage="@GLOBALBAN [角色名] [分钟]" },
+                    new { name="伙伴状态", minLevel="Observer", requireGM=true, desc="设置伙伴属性", usage="@伙伴状态 [Level] [Stat] [Value]" },
+                    new { name="修改密码", minLevel="Observer", requireGM=true, desc="修改玩家密码", usage="@修改密码 账号 新密码" },
+                    new { name="禁止登录", minLevel="Observer", requireGM=true, desc="封禁账号", usage="@禁止登录 账号 秒数" },
+                    new { name="恢复误删", minLevel="Observer", requireGM=true, desc="恢复误删角色", usage="@恢复误删 角色名" },
+                    new { name="开启怪物攻城", minLevel="Operator", requireGM=true, desc="开启怪物攻城", usage="@开启怪物攻城" },
+                    new { name="结束怪物攻城", minLevel="Operator", requireGM=true, desc="结束怪物攻城", usage="@结束怪物攻城" },
+                    new { name="怪物攻城", minLevel="Operator", requireGM=true, desc="刷新怪物", usage="@怪物攻城 怪物名 数量 范围" },
+                    new { name="屏蔽物品掉落", minLevel="Operator", requireGM=true, desc="屏蔽物品掉落", usage="@屏蔽物品掉落 物品名 true/false" },
+                    new { name="怪物倍率", minLevel="Operator", requireGM=true, desc="查看/设置怪物倍率", usage="@怪物倍率 [参数...]" },
+                    new { name="清理怪物", minLevel="Operator", requireGM=true, desc="清除当前地图怪物", usage="@清理怪物" },
+                    new { name="怪物数值", minLevel="Operator", requireGM=true, desc="调整怪物数值", usage="@怪物数值 [HP/AC/MR/DC...]" },
+                    new { name="地图属性", minLevel="Operator", requireGM=true, desc="设置地图属性", usage="@地图属性 [地图] 属性 值" },
+                    new { name="大BOSS暴击", minLevel="Operator", requireGM=true, desc="设置BOSS暴击率", usage="@大BOSS暴击 [暴击率]" },
+                    new { name="刷怪倍率", minLevel="Operator", requireGM=true, desc="设置刷怪倍率", usage="@刷怪倍率 [地图] 倍率" },
+                    new { name="TAKECASTLE", minLevel="Admin", requireGM=true, desc="占领城堡", usage="@TAKECASTLE [城堡]" },
+                    new { name="FORCEENDWAR", minLevel="Admin", requireGM=false, desc="强制结束攻城", usage="@FORCEENDWAR [城堡]" },
+                    new { name="FORCEWAR", minLevel="Admin", requireGM=false, desc="强制开始攻城", usage="@FORCEWAR [城堡]" },
+                    new { name="CHATBAN", minLevel="Admin", requireGM=true, desc="禁止聊天", usage="@CHATBAN [角色名] [分钟]" },
+                    new { name="REFUNDGAMEGOLD", minLevel="Admin", requireGM=true, desc="退还游戏币", usage="@REFUNDGAMEGOLD [角色] [数量]" },
+                    new { name="GIVEGAMEGOLD", minLevel="Admin", requireGM=true, desc="给予游戏币", usage="@GIVEGAMEGOLD [角色] [数量]" },
+                    new { name="身份", minLevel="Admin", requireGM=true, desc="设置管理员权限", usage="@身份 账号 true/false" },
+                    new { name="GCCOLLECT", minLevel="Admin", requireGM=false, desc="GC回收", usage="@GCCOLLECT" },
+                    new { name="保存数据库", minLevel="Admin", requireGM=false, desc="保存数据库到文件", usage="@保存数据库" },
+                    new { name="重载更新", minLevel="Admin", requireGM=false, desc="重新加载更新列表", usage="@重载更新" },
+                    new { name="仅限管理员登录", minLevel="Admin", requireGM=false, desc="限制登录", usage="@仅限管理员登录 true/false" },
+                };
+
+                cmds.AddRange(legacyCmds.Select(c => new
+                {
+                    name = c.name,
+                    minLevel = c.minLevel,
+                    requireGM = c.requireGM,
+                    description = c.desc,
+                    usage = c.usage,
+                    enabled = true,
+                    source = "legacy",
+                    isNew = false
+                }));
+
                 return Results.Ok(new { success = true, commands = cmds });
             });
 
@@ -98,15 +155,46 @@ namespace Server.WebApi.Admin
             dbGroup.MapGet("/", () =>
             {
                 var current = DatabaseManager.Current;
+                var providers = DatabaseManager.AvailableProviders;
+
+                // 主库（第一个 provider）
+                var p0 = providers.Count > 0 ? providers[0] : current;
+                var master = new
+                {
+                    name = p0.Name,
+                    type = p0.Type.ToString(),
+                    connected = p0.IsConnected,
+                    size = p0.DatabaseSize,
+                    online = p0.IsConnected
+                };
+
+                // 备库（第二个 provider，如果有）
+                object? backup = null;
+                if (providers.Count > 1)
+                {
+                    var p1 = providers[1];
+                    backup = new
+                    {
+                        name = p1.Name,
+                        type = p1.Type.ToString(),
+                        connected = p1.IsConnected,
+                        size = p1.DatabaseSize,
+                        online = p1.IsConnected
+                    };
+                }
+
+                var mode = DatabaseManager.Router != null
+                    ? DatabaseManager.Router.CurrentWriteMode.ToString()
+                    : "PrimaryOnly";
+
                 return Results.Ok(new
                 {
                     success = true,
-                    name = current.Name,
-                    type = current.Type.ToString(),
-                    connected = current.IsConnected,
-                    size = current.DatabaseSize,
-                    stats = current.GetStats(),
-                    providers = DatabaseManager.AvailableProviders.Select((p, i) => new
+                    master,
+                    backup,
+                    mode,
+                    writeMode = mode,
+                    providers = providers.Select((p, i) => new
                     {
                         index = i,
                         name = p.Name,
@@ -180,12 +268,20 @@ namespace Server.WebApi.Admin
                 .RequireAuthorization(p => p.RequireRole("Admin", "SuperAdmin"));
             castleGroup.MapGet("/", () =>
             {
-                var castles = Zircon.Server.Models.Castles.CastleSiegeManager.Castles.Values
-                    .Select(c => new { id = c.CastleId, name = c.Name, mapFile = c.MapFileName,
-                        owner = Zircon.Server.Models.Castles.CastleSiegeManager.CastleOwners.GetValueOrDefault(c.CastleId),
-                        inSiege = Zircon.Server.Models.Castles.CastleSiegeManager.ActiveSieges.ContainsKey(c.CastleId) })
-                    .ToList();
-                return Results.Ok(new { success = true, castles });
+                try
+                {
+                    var castles = Zircon.Server.Models.Castles.CastleSiegeManager.Castles.Values
+                        .Select(c => new { id = c.CastleId, name = c.Name, mapFile = c.MapFileName,
+                            owner = Zircon.Server.Models.Castles.CastleSiegeManager.CastleOwners.GetValueOrDefault(c.CastleId),
+                            inSiege = Zircon.Server.Models.Castles.CastleSiegeManager.ActiveSieges.ContainsKey(c.CastleId) })
+                        .ToList();
+                    return Results.Ok(new { success = true, castles, count = castles.Count });
+                }
+                catch (Exception ex)
+                {
+                    LogService.Log($"城堡API异常: {ex.Message}");
+                    return Results.Ok(new { success = true, castles = Array.Empty<object>(), count = 0, error = ex.Message });
+                }
             });
 
             castleGroup.MapGet("/sieges", () =>
