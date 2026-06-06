@@ -304,7 +304,7 @@
 
     async function loadMagics() {
       try {
-        const data = await api.get('/api/admin/skills', { pageSize: 500 });
+        const data = await api.get('/api/admin/skills', { pageSize: 2000 });
         allMagics = data.skills || data.items || [];
         document.getElementById('totalMagics').textContent = data.total || 0;
         document.getElementById('warriorCount').textContent = allMagics.filter(m => m.class === 'Warrior').length;

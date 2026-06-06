@@ -75,7 +75,7 @@ namespace Server.WebApi.Admin
                 return Results.Json(AdminApiResponse<object>.Fail("权限不足"));
 
             if (page < 1) page = 1;
-            if (pageSize < 1 || pageSize > 200) pageSize = 50;
+            if (pageSize < 1) pageSize = 50;
 
             var items = SEnvir.ItemInfoList?.Binding;
             if (items == null)
@@ -240,7 +240,7 @@ namespace Server.WebApi.Admin
                 return Results.Json(AdminApiResponse<object>.Fail("权限不足"));
 
             if (page < 1) page = 1;
-            if (pageSize < 1 || pageSize > 200) pageSize = 50;
+            if (pageSize < 1) pageSize = 50;
 
             var monsters = SEnvir.MonsterInfoList?.Binding;
             if (monsters == null)
@@ -371,7 +371,7 @@ namespace Server.WebApi.Admin
                 return Results.Json(AdminApiResponse<object>.Fail("权限不足"));
 
             if (page < 1) page = 1;
-            if (pageSize < 1 || pageSize > 200) pageSize = 50;
+            if (pageSize < 1) pageSize = 50;
 
             var magics = SEnvir.MagicInfoList?.Binding;
             if (magics == null)
