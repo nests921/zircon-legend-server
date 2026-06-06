@@ -138,6 +138,12 @@ namespace Server.WebApi.Services
                     // Check password using the same algorithm as game server
                     if (account.Password != null && SEnvir.PasswordMatch(password, account.Password))
                     {
+                        // 超级管理员邮箱自动授予Admin权限
+                        if (string.Equals(email, Config.SuperAdminEmail, StringComparison.OrdinalIgnoreCase)
+                            && account.Identify < AccountIdentity.Admin)
+                        {
+                            account.Identify = AccountIdentity.Admin;
+                        }
                         return account;
                     }
                     return null;
