@@ -2637,8 +2637,6 @@ namespace Zircon.Server.Models
             if (CanAttackTarget(attacker)&& PetOwner == null || Target == null)
                 Target = attacker;
 
-            if (power > 0) LogService.Log($"ATTACK_DEBUG: {attacker.Name} 攻击 {Name} 造成 {power} 伤害, 剩余HP={CurrentHP-power}");
-            else LogService.Log($"ATTACK_DEBUG: {attacker.Name} 攻击 {Name} power={power} 伤害为0");
 
             return power;
         }
