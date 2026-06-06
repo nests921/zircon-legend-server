@@ -621,13 +621,19 @@
 
     async function loadConfig() {
       try {
-        // 并行加载 INI 配置和运行时配置
-        const [configResult, runtimeResult] = await Promise.all([
-          api.get('/api/config/sections'),
-          api.get('/api/config/runtime')
-        ]);
+        // 从 /api/admin/config 加载配置
+        const result = await api.get('/api/admin/config');
 
-        configData = configResult.sections || {};
+        // 转换为 settings 页面需要的格式: { section: { key: value } }
+        configData = {};
+        if (result.success && result.data && result.data.sections) {
+          for (const [section, items] of Object.entries(result.data.sections)) {
+            configData[section] = {};
+            for (const item of items) {
+              configData[section][item.property] = item.value;
+            }
+          }
+        }
         originalData = JSON.parse(JSON.stringify(configData));
 
         // 处理运行时配置
@@ -855,13 +861,7 @@
           const [section, key] = fullKey.split('.');
           const value = configData[section][key];
 
-          // 检查是否是运行时配置
-          if (runtimeKeys.includes(fullKey)) {
-            await api.put('/api/config/runtime', { key, value: String(value) });
-            runtimeData[key] = value === 'True' || value === true;
-          } else {
-            await api.put('/api/config/value', { section, key, value: String(value) });
-          }
+          await api.put(`/api/admin/config/${encodeURIComponent(key)}`, { value: String(value) });
         }
 
         alert('配置保存成功！部分配置需要重启服务器才能生效。');
