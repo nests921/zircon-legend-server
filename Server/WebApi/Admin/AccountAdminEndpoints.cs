@@ -32,6 +32,9 @@ namespace Server.WebApi.Admin
 
             // 调整身份
             group.MapPut("/{email}/identity", UpdateIdentity);
+
+            // 删除账号
+            group.MapDelete("/{email}", DeleteAccount);
         }
 
         /// <summary>
@@ -211,6 +214,24 @@ namespace Server.WebApi.Admin
             SEnvir.SaveUserDatas();
             LogService.Log($"[AdminAPI] 账号 {email} 身份已调整为 {newIdentity}");
             return Results.Json(AdminApiResponse.Ok($"账号 '{email}' 身份已调整为 {newIdentity}"));
+        }
+
+        /// <summary>
+        /// 删除账号
+        /// </summary>
+        private static IResult DeleteAccount(ClaimsPrincipal user, string email)
+        {
+            if (!JwtHelper.HasMinimumIdentity(user, AccountIdentity.SuperAdmin))
+                return Results.Json(AdminApiResponse<object>.Fail("权限不足"));
+
+            var account = FindAccountByEmail(email);
+            if (account == null)
+                return Results.Json(AdminApiResponse.Fail($"账号 '{email}' 不存在"));
+
+            account.Delete();
+            SEnvir.SaveUserDatas();
+            LogService.Log($"[AdminAPI] 账号 {email} 已被删除");
+            return Results.Json(AdminApiResponse.Ok($"账号 '{email}' 已删除"));
         }
 
         /// <summary>

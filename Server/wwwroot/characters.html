@@ -390,6 +390,8 @@
     }
     .btn-info { background: #3b82f6; color: white; border-color: #3b82f6; }
     .btn-info:hover { background: #2563eb; border-color: #2563eb; }
+    .btn-danger { background: #ef4444; color: white; border-color: #ef4444; }
+    .btn-danger:hover { background: #dc2626; border-color: #dc2626; }
     .form-group {
       margin-bottom: 1rem;
     }
@@ -541,6 +543,13 @@
               </svg>
               调整等级
             </button>
+            <button class="btn btn-danger btn-sm" onclick="deleteCharacter('${escapeHtml(char.name)}')" title="删除">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              删除
+            </button>
           </td>
         </tr>
       `).join('');
@@ -624,6 +633,18 @@
         await loadCharacters();
       } catch (error) {
         alert('操作失败: ' + error.message);
+      }
+    }
+
+    async function deleteCharacter(name) {
+      if (!confirm(`确定要删除角色 "${name}" 吗？此操作不可恢复！`)) return;
+
+      try {
+        await api.deleteCharacter(name);
+        alert('角色已删除');
+        await loadCharacters();
+      } catch (error) {
+        alert('删除失败: ' + error.message);
       }
     }
   </script>

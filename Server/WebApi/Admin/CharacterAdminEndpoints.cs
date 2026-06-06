@@ -28,6 +28,9 @@ namespace Server.WebApi.Admin
             // 修改等级
             group.MapPost("/{name}/level", SetLevel);
 
+            // 删除角色
+            group.MapDelete("/{name}", DeleteCharacter);
+
             // 传送角色
             group.MapPost("/{name}/teleport", TeleportCharacter);
         }
@@ -277,6 +280,30 @@ namespace Server.WebApi.Admin
 
             LogService.Log($"[AdminAPI] 角色 {name} 已传送到 {mapInfo.Description} ({location.X},{location.Y})");
             return Results.Json(AdminApiResponse.Ok($"角色 '{name}' 已传送到 {mapInfo.Description}"));
+        }
+
+        /// <summary>
+        /// 删除角色
+        /// </summary>
+        private static IResult DeleteCharacter(ClaimsPrincipal user, string name)
+        {
+            if (!JwtHelper.HasMinimumIdentity(user, AccountIdentity.Admin))
+                return Results.Json(AdminApiResponse<object>.Fail("权限不足"));
+
+            var character = FindCharacter(name);
+            if (character == null)
+                return Results.Json(AdminApiResponse.Fail($"角色 '{name}' 不存在"));
+
+            // 如果角色在线，踢下线
+            var player = SEnvir.Players.FirstOrDefault(p =>
+                string.Equals(p.Character?.CharacterName, name, StringComparison.OrdinalIgnoreCase));
+            if (player != null)
+                player.Connection?.TryDisconnect();
+
+            character.Deleted = true;
+            SEnvir.SaveUserDatas();
+            LogService.Log($"[AdminAPI] 角色 {name} 已被删除");
+            return Results.Json(AdminApiResponse.Ok($"角色 '{name}' 已删除"));
         }
     }
 
