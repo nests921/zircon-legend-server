@@ -320,17 +320,28 @@ namespace Server.WebApi.Admin
                 });
             });
 
-            botGroup.MapPost("/templates", (HttpRequest req) =>
+            botGroup.MapPost("/templates", async (HttpRequest req) =>
             {
-                using var reader = new StreamReader(req.Body);
-                var json = reader.ReadToEnd();
-                var body = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json);
-                if (body == null || !body.TryGetValue("templates", out var tmpl)) return Results.BadRequest(new { success = false });
+                try
+                {
+                    req.EnableBuffering();
+                    using var reader = new StreamReader(req.Body);
+                    var json = await reader.ReadToEndAsync();
+                    var body = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json);
+                    if (body == null || !body.TryGetValue("templates", out var tmpl))
+                        return Results.BadRequest(new { success = false, message = "缺少 templates 参数" });
 
-                var dir = "./datas/bots/chat/";
-                Directory.CreateDirectory(dir);
-                File.WriteAllText(Path.Combine(dir, "通用.txt"), string.Join("\n", tmpl.EnumerateArray().Select(e => e.GetString() ?? "")));
-                return Results.Ok(new { success = true, message = "保存成功" });
+                    var dir = "./datas/bots/chat/";
+                    Directory.CreateDirectory(dir);
+                    await File.WriteAllTextAsync(Path.Combine(dir, "通用.txt"),
+                        string.Join("\n", tmpl.EnumerateArray().Select(e => e.GetString() ?? "")));
+                    return Results.Ok(new { success = true, message = "保存成功" });
+                }
+                catch (Exception ex)
+                {
+                    LogService.Log($"保存聊天模板失败: {ex.Message}");
+                    return Results.Json(new { success = false, message = ex.Message }, statusCode: 500);
+                }
             });
 
             // 阵营管理
