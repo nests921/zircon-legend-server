@@ -629,6 +629,15 @@ const api = {
     return this.get('/api/admin/accounts', params);
   },
 
+  /**
+   * 删除账号
+   * @param {string} email - 账号邮箱
+   * @returns {Promise<any>}
+   */
+  async deleteAccount(email) {
+    return this.delete(`/api/admin/accounts/${encodeURIComponent(email)}`);
+  },
+
   // ====================================
   // 角色管理
   // ====================================
@@ -640,6 +649,15 @@ const api = {
    */
   async getCharacters(params = {}) {
     return this.get('/api/admin/characters', params);
+  },
+
+  /**
+   * 删除角色
+   * @param {string} name - 角色名
+   * @returns {Promise<any>}
+   */
+  async deleteCharacter(name) {
+    return this.delete(`/api/admin/characters/${encodeURIComponent(name)}`);
   },
 
   // ====================================

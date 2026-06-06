@@ -290,7 +290,9 @@ namespace Server.WebApi.Admin
             if (!JwtHelper.HasMinimumIdentity(user, AccountIdentity.Admin))
                 return Results.Json(AdminApiResponse<object>.Fail("权限不足"));
 
-            var character = FindCharacter(name);
+            var characters = SEnvir.CharacterInfoList;
+            var character = characters?.Binding.FirstOrDefault(c =>
+                string.Equals(c.CharacterName, name, StringComparison.OrdinalIgnoreCase));
             if (character == null)
                 return Results.Json(AdminApiResponse.Fail($"角色 '{name}' 不存在"));
 
