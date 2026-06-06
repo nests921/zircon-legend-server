@@ -99,6 +99,7 @@ namespace Server.WebApi.Admin
                 Type = i.ItemType.ToString(),
                 RequiredType = i.RequiredType.ToString(),
                 RequiredAmount = i.RequiredAmount,
+                RequiredClass = i.RequiredClass?.ToString() ?? "All",
                 Price = i.Price,
                 StackSize = i.StackSize,
                 Weight = i.Weight,
@@ -521,6 +522,7 @@ namespace Server.WebApi.Admin
         [JsonPropertyName("type")] public string Type { get; set; } = "";
         [JsonPropertyName("requiredType")] public string RequiredType { get; set; } = "";
         [JsonPropertyName("requiredAmount")] public int RequiredAmount { get; set; }
+        [JsonPropertyName("requiredClass")] public string RequiredClass { get; set; } = "All";
         [JsonPropertyName("price")] public int Price { get; set; }
         [JsonPropertyName("stackSize")] public int StackSize { get; set; }
         [JsonPropertyName("weight")] public int Weight { get; set; }
