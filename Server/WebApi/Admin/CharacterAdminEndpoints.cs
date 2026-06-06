@@ -31,6 +31,9 @@ namespace Server.WebApi.Admin
             // 修改技能等级
             group.MapPost("/{name}/skills", SetSkillLevel);
 
+            // 修改修炼属性
+            group.MapPost("/{name}/stats", SetStats);
+
             // 删除角色
             group.MapDelete("/{name}", DeleteCharacter);
 
@@ -288,6 +291,53 @@ namespace Server.WebApi.Admin
             SEnvir.SaveUserDatas();
             LogService.Log($"[AdminAPI] 角色 {name} 技能 {magic.Info?.Name} 等级已设置为 {request.Level}");
             return Results.Json(AdminApiResponse.Ok($"技能 '{magic.Info?.Name ?? "未知"}' 等级已设置为 {request.Level}"));
+        }
+
+        /// <summary>
+        /// 修改角色修炼属性
+        /// </summary>
+        private static IResult SetStats(
+            ClaimsPrincipal user,
+            string name,
+            SetStatsAdminRequest request)
+        {
+            if (!JwtHelper.HasMinimumIdentity(user, AccountIdentity.Admin))
+                return Results.Json(AdminApiResponse<object>.Fail("权限不足"));
+
+            var character = SEnvir.GetCharacter(name);
+            if (character == null)
+                return Results.Json(AdminApiResponse.Fail($"角色 '{name}' 不存在"));
+
+            // 应用修炼属性到角色
+            if (request.Stats != null)
+            {
+                foreach (var stat in request.Stats)
+                {
+                    if (Enum.TryParse<Stat>(stat.StatName, out var statEnum))
+                    {
+                        character.LastStats[statEnum] = stat.Value;
+                    }
+                }
+            }
+
+            // 如果角色在线，同步更新 PlayerObject 的属性
+            var player = SEnvir.Players?.FirstOrDefault(p =>
+                string.Equals(p.Character?.CharacterName, name, StringComparison.OrdinalIgnoreCase));
+            if (player != null)
+            {
+                foreach (var stat in request.Stats ?? new())
+                {
+                    if (Enum.TryParse<Stat>(stat.StatName, out var statEnum))
+                    {
+                        player.Stats[statEnum] = stat.Value;
+                    }
+                }
+                player.RefreshStats();
+            }
+
+            SEnvir.SaveUserDatas();
+            LogService.Log($"[AdminAPI] 角色 {name} 修炼属性已更新");
+            return Results.Json(AdminApiResponse.Ok($"角色 '{name}' 修炼属性已更新"));
         }
 
         /// <summary>
@@ -551,6 +601,27 @@ namespace Server.WebApi.Admin
 
         [JsonPropertyName("level")]
         public int Level { get; set; }
+    }
+
+    /// <summary>
+    /// 修改修炼属性请求
+    /// </summary>
+    public class SetStatsAdminRequest
+    {
+        [JsonPropertyName("stats")]
+        public List<StatValueDto> Stats { get; set; } = new();
+    }
+
+    /// <summary>
+    /// 修炼属性值 DTO
+    /// </summary>
+    public class StatValueDto
+    {
+        [JsonPropertyName("statName")]
+        public string StatName { get; set; } = "";
+
+        [JsonPropertyName("value")]
+        public int Value { get; set; }
     }
 
     /// <summary>

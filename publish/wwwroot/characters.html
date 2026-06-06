@@ -560,6 +560,25 @@
       .detail-grid { grid-template-columns: 1fr; }
       .stats-grid { grid-template-columns: 1fr 1fr; }
     }
+    /* 物品网格布局 */
+    .item-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+    .item-cell { position: relative; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 4px; padding: 4px; text-align: center; font-size: 0.75rem; cursor: default; }
+    .item-cell.equipped { border-color: #a855f7; }
+    .item-cell .item-icon { font-size: 1.5rem; display: block; margin-bottom: 2px; }
+    .item-cell .item-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item-cell .item-count { color: var(--text-tertiary); font-size: 0.65rem; }
+    /* 修炼编辑器 */
+    .training-info { display: flex; gap: 1rem; margin-bottom: 1rem; padding: 0.5rem 0.75rem; background: var(--bg-tertiary); border-radius: 6px; }
+    .training-info .info-item { display: flex; flex-direction: column; align-items: center; }
+    .training-info .info-item label { font-size: 0.75rem; color: var(--text-tertiary); }
+    .training-info .info-item span { font-size: 1rem; font-weight: 600; color: var(--primary); }
+    .stat-row { display: flex; align-items: center; justify-content: space-between; padding: 0.3rem 0.5rem; background: var(--bg-tertiary); border-radius: 4px; margin-bottom: 2px; }
+    .stat-row .stat-label { color: var(--text-secondary); font-size: 0.85rem; min-width: 100px; }
+    .stat-row .stat-controls { display: flex; align-items: center; gap: 6px; }
+    .stat-row .stat-value { font-weight: 600; min-width: 40px; text-align: center; color: var(--text-primary); }
+    .stat-btn { width: 26px; height: 26px; border-radius: 4px; border: 1px solid var(--border-color); background: var(--bg-secondary); color: var(--text-primary); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1; }
+    .stat-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .stat-btn:disabled { opacity: 0.3; cursor: not-allowed; }
   </style>
 
   <script src="js/theme.js"></script>
@@ -808,30 +827,34 @@
           '</div>'
         ].join('\n');
 
-        // 装备 Tab — 显示 inventory（背包）: slot >= 40
-        if (data.inventory && data.inventory.length > 0) {
-          document.getElementById('detailTabEquip').innerHTML = [
-            '<table class="data-table">',
-            '  <thead><tr><th>槽位</th><th>名称</th><th>数量</th><th>持久度</th></tr></thead>',
-            '  <tbody>' + data.inventory.map(function(e) {
-              return '<tr><td>' + e.slot + '</td><td>' + escapeHtml(e.itemName) + '</td><td>' + e.count + '</td><td>' + e.durability + '/' + e.maxDurability + '</td></tr>';
-            }).join('') + '</tbody>',
-            '</table>'
-          ].join('\n');
+        // 装备 Tab — 网格布局显示已装备物品
+        if (data.equipment && data.equipment.length > 0) {
+          var equipHtml = '<div class="item-grid">';
+          data.equipment.forEach(function(e) {
+            equipHtml += '<div class="item-cell equipped" title="持久: ' + e.durability + '/' + e.maxDurability + '">';
+            equipHtml += '<span class="item-icon">' + getSlotIcon(e.slot) + '</span>';
+            equipHtml += '<span class="item-name">' + escapeHtml(e.itemName) + '</span>';
+            if (e.count > 1) equipHtml += '<span class="item-count">x' + e.count + '</span>';
+            equipHtml += '</div>';
+          });
+          equipHtml += '</div>';
+          document.getElementById('detailTabEquip').innerHTML = equipHtml;
         } else {
           document.getElementById('detailTabEquip').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">未穿戴任何装备</p>';
         }
 
-        // 背包 Tab — 显示 equipment（装备）: slot < 40
-        if (data.equipment && data.equipment.length > 0) {
-          document.getElementById('detailTabInventory').innerHTML = [
-            '<table class="data-table">',
-            '  <thead><tr><th>槽位</th><th>名称</th><th>数量</th><th>持久度</th></tr></thead>',
-            '  <tbody>' + data.equipment.map(function(i) {
-              return '<tr><td>' + i.slot + '</td><td>' + escapeHtml(i.itemName) + '</td><td>' + i.count + '</td><td>' + i.durability + '/' + i.maxDurability + '</td></tr>';
-            }).join('') + '</tbody>',
-            '</table>'
-          ].join('\n');
+        // 背包 Tab — 网格布局显示背包物品
+        if (data.inventory && data.inventory.length > 0) {
+          var invHtml = '<div class="item-grid">';
+          data.inventory.forEach(function(i) {
+            invHtml += '<div class="item-cell" title="持久: ' + i.durability + '/' + i.maxDurability + '">';
+            invHtml += '<span class="item-icon">📦</span>';
+            invHtml += '<span class="item-name">' + escapeHtml(i.itemName) + '</span>';
+            if (i.count > 1) invHtml += '<span class="item-count">x' + i.count + '</span>';
+            invHtml += '</div>';
+          });
+          invHtml += '</div>';
+          document.getElementById('detailTabInventory').innerHTML = invHtml;
         } else {
           document.getElementById('detailTabInventory').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">背包为空</p>';
         }
@@ -844,7 +867,16 @@
             '  <thead><tr><th>技能名称</th><th>等级</th><th>操作</th></tr></thead>',
             '  <tbody>' + data.skills.map(function(s) {
               return '<tr><td>' + escapeHtml(s.name) + '</td>'
-                + '<td><input type="number" id="skillLv_' + s.index + '" value="' + s.level + '" min="0" max="7" style="width:60px;padding:2px 4px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-tertiary);color:var(--text-primary);"></td>'
+                + '<td><select id="skillLv_' + s.index + '" style="padding:2px 4px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-tertiary);color:var(--text-primary);">'
+                + '<option value="0"' + (s.level === 0 ? ' selected' : '') + '>0级</option>'
+                + '<option value="1"' + (s.level === 1 ? ' selected' : '') + '>1级</option>'
+                + '<option value="2"' + (s.level === 2 ? ' selected' : '') + '>2级</option>'
+                + '<option value="3"' + (s.level === 3 ? ' selected' : '') + '>3级</option>'
+                + '<option value="4"' + (s.level === 4 ? ' selected' : '') + '>4级</option>'
+                + '<option value="5"' + (s.level === 5 ? ' selected' : '') + '>5级</option>'
+                + '<option value="6"' + (s.level === 6 ? ' selected' : '') + '>6级</option>'
+                + '<option value="7"' + (s.level === 7 ? ' selected' : '') + '>7级</option>'
+                + '</select></td>'
                 + '<td><button class="btn btn-primary btn-sm" onclick="updateSkill(\'' + escapeHtml(charName) + '\', ' + s.index + ', parseInt(document.getElementById(\'skillLv_' + s.index + '\').value))">保存</button></td></tr>';
             }).join('') + '</tbody>',
             '</table>'
@@ -853,14 +885,48 @@
           document.getElementById('detailTabSkills').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">未学习任何技能</p>';
         }
 
-        // 修炼 Tab — 显示角色修炼属性
+        // 修炼 Tab — 可编辑修炼点数
         if (data.stats && data.stats.length > 0) {
           var mainStats = ['Health','Mana','MinDC','MaxDC','MinMC','MaxMC','MinSC','MaxSC','MinAC','MaxAC','MinMR','MaxMR','Accuracy','Agility','AttackSpeed','Luck','CriticalChance','CriticalDamage'];
-          var html = '<div class="stats-grid">';
-          data.stats.filter(function(s) { return mainStats.indexOf(s.statName) >= 0; }).forEach(function(s) {
-            html += '<div class="stat-item"><span class="stat-name">' + s.statName + '</span><span class="stat-value">' + s.value + '</span></div>';
+          var statNames = {
+            'Health': '生命', 'Mana': '魔法', 'MinDC': '最小破坏', 'MaxDC': '最大破坏',
+            'MinMC': '最小自然', 'MaxMC': '最大自然', 'MinSC': '最小精神', 'MaxSC': '最大精神',
+            'MinAC': '最小物防', 'MaxAC': '最大物防', 'MinMR': '最小魔防', 'MaxMR': '最大魔防',
+            'Accuracy': '准确', 'Agility': '敏捷', 'AttackSpeed': '攻速', 'Luck': '幸运',
+            'CriticalChance': '暴击率', 'CriticalDamage': '暴击伤害'
+          };
+          var filtered = data.stats.filter(function(s) { return mainStats.indexOf(s.statName) >= 0; });
+          // 保存初始值用于计算已分配点数
+          window._statInitValues = {};
+          window._statCurrentValues = {};
+          window._statLevel = data.level;
+          filtered.forEach(function(s) {
+            window._statInitValues[s.statName] = s.value;
+            window._statCurrentValues[s.statName] = s.value;
+          });
+          var trainingTotal = data.level * 3;
+          var allocated = 0;
+          for (var name in window._statInitValues) {
+            allocated += window._statCurrentValues[name] - window._statInitValues[name];
+          }
+          var available = trainingTotal - allocated;
+          var html = '<div class="training-info">';
+          html += '<div class="info-item"><label>总训练点数</label><span id="trainingTotal">' + trainingTotal + '</span></div>';
+          html += '<div class="info-item"><label>已分配</label><span id="trainingAllocated">' + allocated + '</span></div>';
+          html += '<div class="info-item"><label>剩余</label><span id="trainingAvailable" style="' + (available <= 0 ? 'color:#ef4444;' : '') + '">' + available + '</span></div>';
+          html += '</div>';
+          html += '<div id="statsEditor">';
+          filtered.forEach(function(s) {
+            html += '<div class="stat-row" data-stat="' + s.statName + '">';
+            html += '<span class="stat-label">' + (statNames[s.statName] || s.statName) + '</span>';
+            html += '<div class="stat-controls">';
+            html += '<button class="stat-btn" onclick="statAdjust(\'' + s.statName + '\', -1)" id="statBtn_' + s.statName + '_minus">-</button>';
+            html += '<span class="stat-value" id="statVal_' + s.statName + '">' + s.value + '</span>';
+            html += '<button class="stat-btn" onclick="statAdjust(\'' + s.statName + '\', 1)" id="statBtn_' + s.statName + '_plus">+</button>';
+            html += '</div></div>';
           });
           html += '</div>';
+          html += '<div style="margin-top:0.75rem;"><button class="btn btn-primary btn-sm" onclick="saveStats(\'' + escapeHtml(data.name) + '\')">保存修炼</button></div>';
           document.getElementById('detailTabStats').innerHTML = html;
         } else {
           document.getElementById('detailTabStats').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">暂无修炼数据</p>';
@@ -884,6 +950,86 @@
       document.querySelectorAll('.detail-tab-content').forEach(function(c) {
         c.classList.toggle('active', c.id === 'detailTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
       });
+    }
+
+    // 获取装备槽位对应图标
+    function getSlotIcon(slot) {
+      var map = {0:'⚔️',1:'👕',2:'🪖',3:'🔥',4:'📿',5:'🧤',6:'🧤',7:'💍',8:'💍',9:'🔗',10:'👢'};
+      return map[slot] || '📦';
+    }
+
+    // 修炼属性调整
+    function statAdjust(statName, delta) {
+      var current = window._statCurrentValues[statName];
+      var initial = window._statInitValues[statName];
+      if (current === undefined || initial === undefined) return;
+
+      var newVal = current + delta;
+      if (newVal < initial) return;
+
+      // 检查可用点数
+      if (delta > 0) {
+        var trainingTotal = window._statLevel * 3;
+        var allocated = 0;
+        for (var name in window._statInitValues) {
+          var v = (name === statName) ? newVal : window._statCurrentValues[name];
+          allocated += v - window._statInitValues[name];
+        }
+        if (allocated > trainingTotal) return;
+      }
+
+      window._statCurrentValues[statName] = newVal;
+      recalcStatsUI();
+    }
+
+    // 刷新修炼UI（更新数值和按钮状态）
+    function recalcStatsUI() {
+      var trainingTotal = window._statLevel * 3;
+      var allocated = 0;
+      for (var name in window._statInitValues) {
+        allocated += window._statCurrentValues[name] - window._statInitValues[name];
+      }
+      var available = trainingTotal - allocated;
+
+      // 更新显示数值
+      for (var name in window._statCurrentValues) {
+        var el = document.getElementById('statVal_' + name);
+        if (el) el.textContent = window._statCurrentValues[name];
+      }
+
+      document.getElementById('trainingAllocated').textContent = allocated;
+      var availEl = document.getElementById('trainingAvailable');
+      availEl.textContent = available;
+      availEl.style.color = available <= 0 ? '#ef4444' : '';
+
+      // 更新按钮状态
+      for (var name in window._statInitValues) {
+        var val = window._statCurrentValues[name];
+        var init = window._statInitValues[name];
+        var btnMinus = document.getElementById('statBtn_' + name + '_minus');
+        var btnPlus = document.getElementById('statBtn_' + name + '_plus');
+        if (btnMinus) btnMinus.disabled = (val <= init);
+        if (btnPlus) btnPlus.disabled = (available <= 0);
+      }
+    }
+
+    // 保存修炼属性
+    async function saveStats(charName) {
+      var statsList = [];
+      for (var name in window._statCurrentValues) {
+        statsList.push({ statName: name, value: window._statCurrentValues[name] });
+      }
+      try {
+        await api.post('/api/admin/characters/' + encodeURIComponent(charName) + '/stats', { stats: statsList });
+        alert('修炼属性已保存');
+        // 更新初始值为当前值
+        for (var name in window._statCurrentValues) {
+          window._statInitValues[name] = window._statCurrentValues[name];
+        }
+        recalcStatsUI();
+      } catch (error) {
+        alert('保存失败: ' + error.message);
+      }
     }
 
     // 技能等级更新
