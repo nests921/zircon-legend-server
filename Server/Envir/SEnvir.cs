@@ -515,7 +515,7 @@ namespace Server.Envir
 
                     if (source == null)
                     {
-                        LogService.Log(string.Format("[地图连接点] 来源错误, SourceRegion: {0}, X:{1}, Y:{2}", movement.SourceRegion.ServerDescription, sPoint.X, sPoint.Y));
+                        // 地图数据问题，不影响功能，静默跳过
                         continue;
                     }
 
