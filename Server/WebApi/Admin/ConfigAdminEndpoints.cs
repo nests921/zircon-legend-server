@@ -148,7 +148,8 @@ namespace Server.WebApi.Admin
             {
                 var configType = typeof(Config);
                 var properties = configType.GetProperties(BindingFlags.Public | BindingFlags.Static)
-                    .Where(p => p.CanRead && p.CanWrite && !SkipProperties.Contains(p.Name))
+                    .Where(p => p.CanRead && p.CanWrite && !SkipProperties.Contains(p.Name)
+                        && p.GetCustomAttribute<ObsoleteAttribute>() == null)
                     .ToList();
 
                 // 按 section 分组构建 INI 内容
@@ -177,9 +178,6 @@ namespace Server.WebApi.Admin
                     {
                         var value = prop.GetValue(null);
                         var strValue = value?.ToString() ?? "";
-                        // 对 TimeSpan 类型做友好序列化
-                        if (value is TimeSpan ts)
-                            strValue = ts.TotalSeconds.ToString("F0");
                         writer.WriteLine($"{prop.Name}={strValue}");
                     }
                     writer.WriteLine();
