@@ -863,7 +863,8 @@
         ].join('\n');
 
         // 装备 Tab — 4x4 网格，16个客户端槽位
-        var slotNames = ['武器','盾牌','衣服','鞋子','火把','勋章','头盔','项链','手镯L','手镯R','戒指L','戒指R','毒符','护身符','马甲','花'];
+        // 对照服务端 EquipmentSlot 枚举: Weapon=0,Armour=1,Helmet=2,Torch=3,Necklace=4,BraceletL=5,BraceletR=6,RingL=7,RingR=8,Shoes=9,Poison=10,Amulet=11,Flower=12,HorseArmour=13,Emblem=14,Shield=15
+        var slotNames = ['武器','衣服','头盔','火把','项链','手镯L','手镯R','戒指L','戒指R','鞋子','毒符','护身符','花','马甲','勋章','盾牌'];
         var equipMap = {};
         if (data.equipment) {
           data.equipment.forEach(function(e) {
