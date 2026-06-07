@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Library;
+using Library.Network.ServerPackets;
 using Library.SystemModels;
 using Server.DBModels;
 using Server.Envir;
@@ -33,6 +34,9 @@ namespace Server.WebApi.Admin
 
             // 修改修炼属性
             group.MapPost("/{name}/stats", SetStats);
+
+            // 修改装备属性
+            group.MapPost("/{name}/equipment", UpdateEquipment);
 
             // 删除角色
             group.MapDelete("/{name}", DeleteCharacter);
@@ -140,8 +144,8 @@ namespace Server.WebApi.Admin
                         Flags = item.Flags.ToString()
                     };
 
-                    // 装备槽位 >= 40，背包槽位 < 40
-                    if (item.Slot >= 40)
+                    // 装备槽位 >= EquipmentOffSet(1000)，背包槽位 < 1000
+                    if (item.Slot >= Globals.EquipmentOffSet)
                         equipment.Add(dto);
                     else
                         inventory.Add(dto);
@@ -191,6 +195,7 @@ namespace Server.WebApi.Admin
                 Gender = character.Gender.ToString(),
                 Experience = (long)character.Experience,
                 Gold = character.Account?.Gold ?? 0,
+                GameGold = character.Account?.GameGold ?? 0,
                 LastLogin = character.LastLogin,
                 IsOnline = isOnline,
                 CurrentMap = isOnline ? player?.CurrentMap?.Info?.Description : character.CurrentMap?.Description,
@@ -201,7 +206,8 @@ namespace Server.WebApi.Admin
                 Equipment = equipment,
                 Inventory = inventory,
                 Skills = skills,
-                Stats = stats
+                Stats = stats,
+                TrainingPoints = character.Level * 3
             };
 
             return Results.Json(AdminApiResponse<CharacterDetailDto>.Ok(detail));
@@ -338,6 +344,70 @@ namespace Server.WebApi.Admin
             SEnvir.SaveUserDatas();
             LogService.Log($"[AdminAPI] 角色 {name} 修炼属性已更新");
             return Results.Json(AdminApiResponse.Ok($"角色 '{name}' 修炼属性已更新"));
+        }
+
+        /// <summary>
+        /// 修改装备属性（持久度等）
+        /// </summary>
+        private static IResult UpdateEquipment(
+            ClaimsPrincipal user,
+            string name,
+            UpdateEquipmentAdminRequest request)
+        {
+            if (!JwtHelper.HasMinimumIdentity(user, AccountIdentity.Admin))
+                return Results.Json(AdminApiResponse<object>.Fail("权限不足"));
+
+            var character = SEnvir.GetCharacter(name);
+            if (character == null)
+                return Results.Json(AdminApiResponse.Fail($"角色 '{name}' 不存在"));
+
+            // 通过槽位查找物品
+            UserItem? item = null;
+            if (character.Items != null)
+            {
+                foreach (var i in character.Items)
+                {
+                    if (i.Slot == request.Slot)
+                    {
+                        item = i;
+                        break;
+                    }
+                }
+            }
+
+            if (item == null)
+                return Results.Json(AdminApiResponse.Fail($"角色 '{name}' 未找到槽位 {request.Slot} 中的装备"));
+
+            // 更新持久度
+            if (request.CurrentDurability.HasValue)
+                item.CurrentDurability = Math.Max(0, Math.Min(request.CurrentDurability.Value, item.MaxDurability));
+
+            if (request.MaxDurability.HasValue)
+                item.MaxDurability = Math.Max(0, request.MaxDurability.Value);
+
+            // 如果角色在线，同步更新 PlayerObject 并发送网络包
+            var player = SEnvir.Players?.FirstOrDefault(p =>
+                string.Equals(p.Character?.CharacterName, name, StringComparison.OrdinalIgnoreCase));
+            if (player != null && request.CurrentDurability.HasValue)
+            {
+                int equipIndex = request.Slot - Globals.EquipmentOffSet;
+                if (equipIndex >= 0 && equipIndex < player.Equipment.Length && player.Equipment[equipIndex] == item)
+                {
+                    player.Connection?.Enqueue(new ItemDurability
+                    {
+                        GridType = GridType.Equipment,
+                        Slot = equipIndex,
+                        CurrentDurability = item.CurrentDurability
+                    });
+                }
+
+                // 提示玩家装备已修改
+                player.Connection?.ReceiveChat("管理员已修改你的装备属性", MessageType.System);
+            }
+
+            SEnvir.SaveUserDatas();
+            LogService.Log($"[AdminAPI] 角色 {name} 装备槽位 {request.Slot} 已更新");
+            return Results.Json(AdminApiResponse.Ok($"装备 '{item.Info?.ItemName ?? "未知"}' 属性已更新"));
         }
 
         /// <summary>
@@ -484,6 +554,12 @@ namespace Server.WebApi.Admin
 
         [JsonPropertyName("gold")]
         public long Gold { get; set; }
+
+        [JsonPropertyName("gameGold")]
+        public int GameGold { get; set; }
+
+        [JsonPropertyName("trainingPoints")]
+        public int TrainingPoints { get; set; }
 
         [JsonPropertyName("lastLogin")]
         public DateTime LastLogin { get; set; }
@@ -637,6 +713,21 @@ namespace Server.WebApi.Admin
 
         [JsonPropertyName("y")]
         public int? Y { get; set; }
+    }
+
+    /// <summary>
+    /// 修改装备属性请求
+    /// </summary>
+    public class UpdateEquipmentAdminRequest
+    {
+        [JsonPropertyName("slot")]
+        public int Slot { get; set; }
+
+        [JsonPropertyName("currentDurability")]
+        public int? CurrentDurability { get; set; }
+
+        [JsonPropertyName("maxDurability")]
+        public int? MaxDurability { get; set; }
     }
 
     #endregion

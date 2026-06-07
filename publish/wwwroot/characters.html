@@ -372,6 +372,39 @@
     </div>
   </div>
 
+  <!-- 装备编辑模态框 -->
+  <div id="equipEditModal" class="modal" style="display: none;">
+    <div class="modal-overlay" onclick="hideEquipEdit()"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>编辑装备属性</h3>
+        <button class="btn btn-ghost btn-sm" onclick="hideEquipEdit()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>角色名</label>
+          <input type="text" id="equipEditCharName" class="form-input" readonly>
+        </div>
+        <div class="form-group">
+          <label>装备名称</label>
+          <input type="text" id="equipEditItemName" class="form-input" readonly>
+        </div>
+        <div class="form-group">
+          <label>当前持久度</label>
+          <input type="number" id="equipEditCurDur" class="form-input" min="0" placeholder="当前持久度">
+        </div>
+        <div class="form-group">
+          <label>最大持久度</label>
+          <input type="number" id="equipEditMaxDur" class="form-input" min="0" placeholder="最大持久度">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="hideEquipEdit()">取消</button>
+        <button class="btn btn-primary" onclick="saveEquipEdit()">保存</button>
+      </div>
+    </div>
+  </div>
+
   <style>
     .form-input {
       width: 100%;
@@ -823,7 +856,7 @@
           '  <div class="detail-item"><label>等级</label><span>' + data.level + '</span></div>',
           '  <div class="detail-item"><label>金币</label><span>' + (data.gold || 0).toLocaleString() + '</span></div>',
           '  <div class="detail-item"><label>元宝</label><span>' + (data.gameGold || 0).toLocaleString() + '</span></div>',
-          '  <div class="detail-item"><label>当前地图</label><span>' + escapeHtml(data.mapName || '-') + '</span></div>',
+          '  <div class="detail-item"><label>当前地图</label><span>' + escapeHtml(data.currentMap || '-') + '</span></div>',
           '  <div class="detail-item"><label>PK值</label><span>' + (data.pkPoints ?? 0) + '</span></div>',
           '  <div class="detail-item"><label>在线状态</label><span class="' + (data.isOnline ? 'badge-online' : 'badge-offline') + '">' + (data.isOnline ? '在线' : '离线') + '</span></div>',
           '</div>'
@@ -832,7 +865,13 @@
         // 装备 Tab — 固定槽位面板（仿客户端装备界面）
         var slotNames = ['武器','衣服','头盔','项链','手镯','手镯','戒指','戒指','护身符','腰带','靴子','宝石','毒符'];
         var equipMap = {};
-        if (data.equipment) { data.equipment.forEach(function(e) { equipMap[e.slot] = e; }); }
+        if (data.equipment) {
+          data.equipment.forEach(function(e) {
+            // 数据库槽位(1000+) 映射到显示槽位(0-12)
+            var displaySlot = e.slot >= 1000 ? e.slot - 1000 : e.slot;
+            equipMap[displaySlot] = e;
+          });
+        }
         var equipHtml = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px;">';
         for (var i = 0; i <= 12; i++) {
           var item = equipMap[i];
@@ -842,6 +881,7 @@
             equipHtml += '<div style="font-size:1.2rem;">' + getSlotIcon(i) + '</div>';
             equipHtml += '<div style="font-size:0.75rem;color:var(--text-primary);">' + escapeHtml(item.itemName) + '</div>';
             equipHtml += '<div style="font-size:0.65rem;color:var(--text-secondary);" title="持久度">' + item.durability + '/' + item.maxDurability + '</div>';
+            equipHtml += '<div style="margin-top:4px;"><button class="btn btn-sm btn-secondary" onclick="showEquipEdit(\'' + escapeHtml(data.name) + '\', ' + item.slot + ', \'' + escapeHtml(item.itemName) + '\', ' + item.durability + ', ' + item.maxDurability + ')" style="font-size:0.65rem;padding:2px 6px;">编辑</button></div>';
           } else {
             equipHtml += '<div style="font-size:1.2rem;opacity:0.3;">⬜</div>';
             equipHtml += '<div style="font-size:0.7rem;color:#555;">空</div>';
@@ -867,15 +907,15 @@
           document.getElementById('detailTabInventory').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">背包为空</p>';
         }
 
-        // 技能 Tab — 等级编辑
+        // 技能 Tab — 下拉菜单自动保存
         if (data.skills && data.skills.length > 0) {
           var charName = data.name;
           document.getElementById('detailTabSkills').innerHTML = [
             '<table class="data-table">',
-            '  <thead><tr><th>技能名称</th><th>等级</th><th>操作</th></tr></thead>',
+            '  <thead><tr><th>技能名称</th><th>等级</th></tr></thead>',
             '  <tbody>' + data.skills.map(function(s) {
               return '<tr><td>' + escapeHtml(s.name) + '</td>'
-                + '<td><select id="skillLv_' + s.index + '" style="padding:2px 4px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-tertiary);color:var(--text-primary);">'
+                + '<td><select id="skillLv_' + s.index + '" onchange="updateSkill(\'' + escapeHtml(charName) + '\', ' + s.index + ', parseInt(this.value))" style="padding:2px 4px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-tertiary);color:var(--text-primary);">'
                 + '<option value="0"' + (s.level === 0 ? ' selected' : '') + '>0级</option>'
                 + '<option value="1"' + (s.level === 1 ? ' selected' : '') + '>1级</option>'
                 + '<option value="2"' + (s.level === 2 ? ' selected' : '') + '>2级</option>'
@@ -884,8 +924,7 @@
                 + '<option value="5"' + (s.level === 5 ? ' selected' : '') + '>5级</option>'
                 + '<option value="6"' + (s.level === 6 ? ' selected' : '') + '>6级</option>'
                 + '<option value="7"' + (s.level === 7 ? ' selected' : '') + '>7级</option>'
-                + '</select></td>'
-                + '<td><button class="btn btn-primary btn-sm" onclick="updateSkill(\'' + escapeHtml(charName) + '\', ' + s.index + ', parseInt(document.getElementById(\'skillLv_' + s.index + '\').value))">保存</button></td></tr>';
+                + '</select></td></tr>';
             }).join('') + '</tbody>',
             '</table>'
           ].join('\n');
@@ -908,11 +947,12 @@
           window._statInitValues = {};
           window._statCurrentValues = {};
           window._statLevel = data.level;
+          window._statTrainingTotal = data.trainingPoints || data.level * 3;
           filtered.forEach(function(s) {
             window._statInitValues[s.statName] = s.value;
             window._statCurrentValues[s.statName] = s.value;
           });
-          var trainingTotal = data.level * 3;
+          var trainingTotal = data.trainingPoints || data.level * 3;
           var allocated = 0;
           for (var name in window._statInitValues) {
             allocated += window._statCurrentValues[name] - window._statInitValues[name];
@@ -980,7 +1020,7 @@
       return map[slot] || '📦';
     }
 
-    // 属性名中文映射
+    // 属性名中文映射（覆盖所有 Stat 枚举值）
     var statNameMap = {
       Health:'生命值',Mana:'魔法值',MinDC:'最小攻击',MaxDC:'最大攻击',MinMC:'最小魔法',MaxMC:'最大魔法',
       MinSC:'最小道术',MaxSC:'最大道术',MinAC:'最小防御',MaxAC:'最大防御',MinMR:'最小魔防',MaxMR:'最大魔防',
@@ -994,7 +1034,39 @@
       CriticalReduction:'暴击减免',JMCriticalDamage:'经脉暴伤',StruckResist:'格挡',BlockChance:'格挡率',
       ExpAdd:'经验加成',GoldAdd:'金币加成',DropAdd:'掉落加成',DamageReturn:'伤害反弹',
       LightningAttack:'雷系攻击',FireAttack:'火系攻击',IceAttack:'冰系攻击',WindAttack:'风系攻击',
-      LightningResist:'雷系抵抗',FireResist:'火系抵抗',IceResist:'冰系抵抗',WindResist:'风系抵抗' };
+      LightningResist:'雷系抵抗',FireResist:'火系抵抗',IceResist:'冰系抵抗',WindResist:'风系抵抗',
+      // === 补全缺失的 Stat 枚举值 ===
+      BaseHealth:'基础生命',BaseMana:'基础魔法',
+      Light:'光照范围',Strength:'力量',None:'无',
+      FireAffinity:'火焰亲和',IceAffinity:'寒冰亲和',LightningAffinity:'雷电亲和',
+      WindAffinity:'风暴亲和',HolyAffinity:'神圣亲和',DarkAffinity:'暗黑亲和',PhantomAffinity:'幻影亲和',
+      ReflectDamage:'伤害反弹',WeaponElement:'武器元素',Redemption:'暂时无敌',
+      HealthPercent:'生命百分比',ManaPercent:'魔法百分比',DCPercent:'破坏百分比',SCPercent:'精神百分比',
+      MCPercent:'魔力百分比',PetDCPercent:'宠物破坏',PetHPPercent:'宠物生命',
+      SaleBonus5:'售价增益5%',SaleBonus10:'售价增益10%',SaleBonus15:'售价增益15%',SaleBonus20:'售价增益20%',
+      Cloak:'隐身',CloakDamage:'隐形伤害',Invisibility:'隐身',
+      TheNewBeginning:'重新开始',Brown:'褐名',PKPoint:'PK点',
+      GlobalShout:'全服喊话',JudgementOfHeaven:'审判几率',Transparency:'透明',
+      CelestialLight:'生命恢复',DarkConversion:'魔法转换',RenounceHPLost:'生命恢复',
+      WearWeight:'穿戴负重',HandWeight:'手腕负重',
+      OldDuration:'旧持久',AvailableHuntGold:'有效猎币',AvailableHuntGoldCap:'最大猎币',
+      ItemReviveTime:'恢复冷却',MaxRefineChance:'最大精炼几率',
+      CompanionInventory:'小伙伴背包',CompanionBagWeight:'小伙伴负重',CompanionHunger:'小伙伴饥饿',
+      CompanionCollection:'小伙伴拾取',
+      BossTracker:'Boss追踪',PlayerTracker:'玩家追踪',
+      WeightRate:'重量比例',Defiance:'不屈',Might:'力量',
+      RecallSet:'召唤设置',MonsterExperience:'怪物经验',MonsterGold:'怪物金币',
+      MonsterDrop:'怪物掉落',MonsterDamage:'怪物伤害',MonsterHealth:'怪物生命',
+      ItemIndex:'物品索引',ProtectionRing:'护身戒指',ClearRing:'清醒戒指',TeleportRing:'传送戒指',
+      FrostBiteDamage:'冰冻伤害',FrostBiteMaxDamage:'最大冰冻伤害',
+      MaxMonsterExperience:'最大怪物经验',MaxMonsterGold:'最大怪物金币',
+      MaxMonsterDrop:'最大怪物掉落',MaxMonsterDamage:'最大怪物伤害',MaxMonsterHealth:'最大怪物生命',
+      Experience:'经验',DeathDrops:'死亡掉落',PhysicalResistance:'物理抵抗',FragmentRate:'碎片成功率',
+      MapSummoning:'召唤地图',ParalysisChance:'麻痹几率',SlowChance:'减速几率',
+      SilenceChance:'沉默几率',EvasionChance:'躲避几率',
+      IgnoreStealth:'无视隐身',FootballArmourAction:'足球铠甲',
+      Duration:'持久',CritReduction:'暴击减免',MagicSpeed:'魔法速度',
+      PickUpRadius:'捡拾范围',Healing:'完全愈合',HealingCap:'每刻度最大治疗量' };
 
     // 装备槽位图标
     function getSlotIcon(s) {
@@ -1013,7 +1085,7 @@
 
       // 检查可用点数
       if (delta > 0) {
-        var trainingTotal = window._statLevel * 3;
+        var trainingTotal = window._statTrainingTotal || window._statLevel * 3;
         var allocated = 0;
         for (var name in window._statInitValues) {
           var v = (name === statName) ? newVal : window._statCurrentValues[name];
@@ -1028,7 +1100,7 @@
 
     // 刷新修炼UI（更新数值和按钮状态）
     function recalcStatsUI() {
-      var trainingTotal = window._statLevel * 3;
+      var trainingTotal = window._statTrainingTotal || window._statLevel * 3;
       var allocated = 0;
       for (var name in window._statInitValues) {
         allocated += window._statCurrentValues[name] - window._statInitValues[name];
@@ -1076,7 +1148,7 @@
       }
     }
 
-    // 技能等级更新
+    // 技能等级更新（自动保存）
     async function updateSkill(charName, skillIndex, level) {
       if (isNaN(level) || level < 0 || level > 7) {
         alert('技能等级必须在 0-7 之间');
@@ -1084,9 +1156,49 @@
       }
       try {
         await api.post(`/api/admin/characters/${encodeURIComponent(charName)}/skills`, { skillIndex: skillIndex, level: level });
-        alert('技能等级已更新');
       } catch (error) {
-        alert('操作失败: ' + error.message);
+        alert('技能保存失败: ' + error.message);
+      }
+    }
+
+    // 装备编辑
+    var _equipEditSlot = -1;
+    var _equipEditCharName = '';
+
+    function showEquipEdit(charName, slot, itemName, durability, maxDurability) {
+      _equipEditCharName = charName;
+      _equipEditSlot = slot;
+      document.getElementById('equipEditCharName').value = charName;
+      document.getElementById('equipEditItemName').value = itemName;
+      document.getElementById('equipEditCurDur').value = durability;
+      document.getElementById('equipEditMaxDur').value = maxDurability;
+      document.getElementById('equipEditModal').style.display = 'flex';
+    }
+
+    function hideEquipEdit() {
+      document.getElementById('equipEditModal').style.display = 'none';
+    }
+
+    async function saveEquipEdit() {
+      var curDur = parseInt(document.getElementById('equipEditCurDur').value);
+      var maxDur = parseInt(document.getElementById('equipEditMaxDur').value);
+      if (isNaN(curDur) || curDur < 0) {
+        alert('请输入有效的当前持久度');
+        return;
+      }
+      if (isNaN(maxDur) || maxDur < 0) {
+        alert('请输入有效的最大持久度');
+        return;
+      }
+      var payload = { slot: _equipEditSlot, currentDurability: curDur, maxDurability: maxDur };
+      try {
+        await api.post(`/api/admin/characters/${encodeURIComponent(_equipEditCharName)}/equipment`, payload);
+        alert('装备属性已更新');
+        hideEquipEdit();
+        // 刷新详情以更新显示
+        await showCharacterDetail(_equipEditCharName);
+      } catch (error) {
+        alert('保存失败: ' + error.message);
       }
     }
   </script>
