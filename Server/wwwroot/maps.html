@@ -38,7 +38,6 @@
           <a href="npcs.html" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 1 0-16 0"></path></svg><span>NPC管理</span></a>
           <a href="magics.html" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg><span>技能管理</span></a>
           <a href="classes.html" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline></svg><span>职业管理</span></a>
-                  <a href="movements.html" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><polyline points="6 6 18 6 18 18"></polyline></svg><span>连接点管理</span></a>
           <a href="factions.html" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span>阵营管理</span></a>
           <a href="castles.html" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20V7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v13"></path><path d="M16 20V7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v13"></path><path d="M6 20V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16"></path><path d="M2 20h20"></path><path d="M12 4v4"></path><path d="M10 8h4"></path></svg><span>城堡攻城</span></a>
           <a href="heroes.html" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle><path d="M12 3v2"></path><path d="M10 5h4"></path></svg><span>英雄管理</span></a>
@@ -112,8 +111,8 @@
         </div>
 
         <div style="display:flex;gap:0;margin-bottom:1rem;">
-          <button class="detail-tab-btn active" onclick="switchMapTab('list')" style="padding:0.5rem 1rem;border:none;cursor:pointer;border-radius:4px 4px 0 0;">地图列表</button>
-          <button class="detail-tab-btn" onclick="switchMapTab('movements')" style="padding:0.5rem 1rem;border:none;cursor:pointer;border-radius:4px 4px 0 0;">连接点管理</button>
+          <button class="detail-tab-btn active" onclick="switchMapTab('list', event)" style="padding:0.5rem 1rem;border:none;cursor:pointer;border-radius:4px 4px 0 0;">地图列表</button>
+          <button class="detail-tab-btn" onclick="switchMapTab('movements', event)" style="padding:0.5rem 1rem;border:none;cursor:pointer;border-radius:4px 4px 0 0;">连接点管理</button>
         </div>
         <div id="mapTabList">
 
@@ -418,14 +417,24 @@
     function toggleUserMenu() { if (confirm('确定要退出登录吗？')) { logout(); window.location.href = 'index.html'; } }
 
     var allMvs = [], mvEditId = -1;
-    function switchMapTab(t) {
+    function switchMapTab(t, evt) {
       document.querySelectorAll('.detail-tab-btn').forEach(function(b){ b.classList.toggle('active', false); });
-      event.target.classList.add('active');
+      if (evt && evt.target) evt.target.classList.add('active');
       document.getElementById('mapTabList').style.display = t==='list'?'':'none';
       document.getElementById('mapTabMovements').style.display = t==='movements'?'':'none';
       if(t==='movements') loadMovements();
     }
-    async function loadMovements() { try { var d=await api.get('/api/admin/movements'); allMvs = d.movements||d||[]; renderMvs(); } catch(e){} }
+    async function loadMovements() {
+      document.getElementById('mvTable').innerHTML = '<tr><td colspan="7">加载中...</td></tr>';
+      try {
+        var d = await api.get('/api/admin/movements');
+        allMvs = d && d.movements ? d.movements : (Array.isArray(d) ? d : []);
+        renderMvs();
+      } catch(e) {
+        console.error('加载地图连接点失败:', e);
+        document.getElementById('mvTable').innerHTML = '<tr><td colspan="7" style="color: var(--error);">加载失败: ' + (e.message || '未知错误') + '</td></tr>';
+      }
+    }
     function renderMvs(l) { var items=l||allMvs; var tb=document.getElementById('mvTable'); if(!items.length){tb.innerHTML='<tr><td colspan=7>暂无连接点</td></tr>';return;} tb.innerHTML=items.map(function(m){return'<tr><td>'+m.index+'</td><td>'+escapeHtml(m.sourceMap||'')+'</td><td>'+escapeHtml(m.sourceRegion||'')+'</td><td>'+(m.sourceX||0)+','+(m.sourceY||0)+'</td><td>'+escapeHtml(m.destMap||'')+'</td><td>'+escapeHtml(m.destRegion||'')+'</td><td><button class="btn btn-sm btn-primary" onclick="openMvEdit('+m.index+')">编辑</button> <button class="btn btn-sm" style="color:#ef4444;" onclick="delMv('+m.index+')">删除</button></td></tr>';}).join('');}
     function filterMovements(){var q=document.getElementById('mvSearch').value.toLowerCase();renderMvs(allMvs.filter(function(m){return(m.sourceMap||'').toLowerCase().includes(q)||(m.sourceRegion||'').toLowerCase().includes(q)||(m.destMap||'').toLowerCase().includes(q);}));}
     function openMvEdit(id){var m=allMvs.find(function(x){return x.index===id;});if(!m)return;mvEditId=id;document.getElementById('mvEditSrc').value=(m.sourceMap||'')+' - '+(m.sourceRegion||'');document.getElementById('mvEditDst').value=(m.destMap||'')+' - '+(m.destRegion||'');document.getElementById('mvEditSX').value=m.sourceX||0;document.getElementById('mvEditSY').value=m.sourceY||0;document.getElementById('mvEditDX').value=m.destX||0;document.getElementById('mvEditDY').value=m.destY||0;document.getElementById('mvEditModal').classList.add('show');}
@@ -434,8 +443,8 @@
     async function delMv(id){if(!confirm('确定删除?'))return;try{await api.delete('/api/admin/movements/'+id);loadMovements();}catch(e){alert('删除失败:'+e.message);}}
   </script>
 
-  <div class="modal" id="mvEditModal" style="display:none;">
-    <div class="modal-overlay" onclick="closeMvEdit()"></div>
+  <div class="modal" id="mvEditModal">
+    <div class="modal-backdrop" onclick="closeMvEdit()"></div>
     <div class="modal-content" style="max-width:480px;">
       <div class="modal-header"><h3>编辑连接点</h3><button onclick="closeMvEdit()">&times;</button></div>
       <div class="modal-body">

@@ -110,7 +110,6 @@
             </svg>
             <span>职业管理</span>
           </a>
-          <a href="movements.html" class="nav-item"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><polyline points="6 6 18 6 18 18"></polyline></svg><span>连接点管理</span></a>
           <a href="factions.html" class="nav-item">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
@@ -447,24 +446,26 @@
     }
 
     async function loadPlayers() {
+      // 加载在线玩家数量
       try {
-        // 加载在线玩家
         const onlineData = await api.getOnlinePlayers();
         var onlinePlayers = onlineData.players || onlineData || [];
         document.getElementById('onlineCount').textContent = onlinePlayers.length;
-        renderOnlinePlayers(onlinePlayers);
       } catch (error) {
         console.error('加载在线玩家失败:', error);
         document.getElementById('onlineCount').textContent = '0';
       }
 
-      // 加载所有玩家列表（分页）
+      // 加载所有玩家列表（分页），后端返回 PagedResponse，属性名 items
       try {
         const params = { page: currentPage, pageSize: 20 };
         if (searchQuery) params.search = searchQuery;
         const data = await api.get('/api/admin/players', params);
-        allPlayers = data.players || [];
+        allPlayers = data.items || data.players || [];
         totalPlayers = data.total || 0;
+        document.getElementById('filterCount').textContent = searchQuery
+          ? `找到 ${totalPlayers} 个匹配结果`
+          : `共 ${totalPlayers} 个角色`;
         renderPlayers(allPlayers);
         renderPagination();
       } catch (error) {
@@ -484,21 +485,21 @@
 
       tbody.innerHTML = players.map(player => `
         <tr>
-          <td><strong>${escapeHtml(player.name)}</strong></td>
+          <td><strong>${escapeHtml(player.name)}</strong>${player.isOnline ? ' <span style="color:#10b981;font-size:0.75rem;">●在线</span>' : ''}</td>
           <td>${player.accountEmail ? `<a href="accounts.html?search=${encodeURIComponent(player.accountEmail)}" class="account-link">${escapeHtml(player.accountEmail)}</a>` : '-'}</td>
           <td>${player.level}</td>
           <td><span class="badge badge-primary">${getClassName(player.className || player.class)}</span></td>
           <td>${escapeHtml(player.map || '-')}</td>
-          <td>${player.onlineTime ? formatOnlineTime(player.onlineTime) : (player.lastLogin ? formatDate(player.lastLogin) : '-')}</td>
+          <td>${player.isOnline ? '<span style="color:#10b981;">● 在线</span>' : (player.lastLogin ? formatDate(player.lastLogin) : '-')}</td>
           <td>
             <div class="btn-group">
-              <button class="btn btn-error btn-sm" onclick="kickPlayer('${escapeHtml(player.name)}')" title="踢出">
+              ${player.isOnline ? `<button class="btn btn-error btn-sm" onclick="kickPlayer('${escapeHtml(player.name)}')" title="踢出">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                   <polyline points="16 17 21 12 16 7"></polyline>
                   <line x1="21" y1="12" x2="9" y2="12"></line>
                 </svg>
-              </button>
+              </button>` : ''}
               <button class="btn btn-warning btn-sm" onclick="banPlayer('${escapeHtml(player.name)}')" title="封禁">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"></circle>
@@ -510,7 +511,7 @@
                   <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
               </button>
-              <button class="btn btn-success btn-sm" onclick="giveItem('${escapeHtml(player.name)}')" title="发物品">
+              ${player.isOnline ? `<button class="btn btn-success btn-sm" onclick="giveItem('${escapeHtml(player.name)}')" title="发物品">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M20 12v10H4V12"></path>
                   <path d="M2 7h20v5H2z"></path>
@@ -518,7 +519,7 @@
                   <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
                   <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
                 </svg>
-              </button>
+              </button>` : ''}
             </div>
           </td>
         </tr>

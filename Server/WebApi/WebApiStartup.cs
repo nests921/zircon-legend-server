@@ -165,6 +165,7 @@ namespace Server.WebApi
             PlayerAdminEndpoints.Map(app);     // 玩家管理
             AccountAdminEndpoints.Map(app);    // 账号管理
             CharacterAdminEndpoints.Map(app);  // 角色管理
+            MovementAdminEndpoints.Map(app);   // 地图连接点管理
             StoreAdminEndpoints.Map(app);        // 商城管理
             GameGoldAdminEndpoints.Map(app);     // 元宝管理
 
