@@ -987,10 +987,10 @@
           var charName = data.name;
           document.getElementById('detailTabSkills').innerHTML = [
             '<table class="data-table">',
-            '  <thead><tr><th>技能名称</th><th>等级</th></tr></thead>',
+            '  <thead><tr><th>技能名称</th><th>等级</th><th>操作</th></tr></thead>',
             '  <tbody>' + data.skills.map(function(s) {
               return '<tr><td>' + escapeHtml(s.name) + '</td>'
-                + '<td><select id="skillLv_' + s.index + '" onchange="updateSkill(\'' + escapeHtml(charName) + '\', ' + s.index + ', parseInt(this.value))" style="padding:2px 4px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-tertiary);color:var(--text-primary);">'
+                + '<td><select id="skillLv_' + s.index + '" style="padding:2px 4px;border:1px solid var(--border-color);border-radius:4px;background:var(--bg-tertiary);color:var(--text-primary);">'
                 + '<option value="0"' + (s.level === 0 ? ' selected' : '') + '>0级</option>'
                 + '<option value="1"' + (s.level === 1 ? ' selected' : '') + '>1级</option>'
                 + '<option value="2"' + (s.level === 2 ? ' selected' : '') + '>2级</option>'
@@ -999,7 +999,8 @@
                 + '<option value="5"' + (s.level === 5 ? ' selected' : '') + '>5级</option>'
                 + '<option value="6"' + (s.level === 6 ? ' selected' : '') + '>6级</option>'
                 + '<option value="7"' + (s.level === 7 ? ' selected' : '') + '>7级</option>'
-                + '</select></td></tr>';
+                + '</select></td>'
+                + '<td><button class="btn btn-primary btn-sm" onclick="updateSkill(\'' + escapeHtml(charName) + '\', ' + s.index + ', parseInt(document.getElementById(\'skillLv_' + s.index + '\').value));alert(\'技能等级已更新\');">保存</button></td></tr>';
             }).join('') + '</tbody>',
             '</table>'
           ].join('\n');
