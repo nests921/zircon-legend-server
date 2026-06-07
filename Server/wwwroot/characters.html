@@ -956,7 +956,10 @@
           if (item) {
             equipHtml += '<div style="font-size:0.8rem;color:var(--text-primary);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escapeHtml(item.itemName) + '">' + escapeHtml(item.itemName) + '</div>';
             equipHtml += '<div style="font-size:0.65rem;color:var(--text-secondary);">持久: ' + item.durability + '/' + item.maxDurability + '</div>';
-            equipHtml += '<div><button class="btn btn-sm btn-secondary" onclick="showEquipEdit(\'' + escapeHtml(data.name) + '\', ' + item.slot + ', \'' + escapeHtml(item.itemName) + '\', ' + item.durability + ', ' + item.maxDurability + ')" style="font-size:0.6rem;padding:1px 4px;">编辑</button></div>';
+            // 火把(3)、毒符(10)、护身符(11) 不可编辑
+            var noEdit = (i === 3 || i === 10 || i === 11);
+            equipHtml += '<div>' + (noEdit ? '<span style="font-size:0.6rem;color:#555;">不可编辑</span>'
+              : '<button class="btn btn-sm btn-secondary" onclick="showEquipEdit(\'' + escapeHtml(data.name) + '\', ' + item.slot + ', \'' + escapeHtml(item.itemName) + '\', ' + item.durability + ', ' + item.maxDurability + ')" style="font-size:0.6rem;padding:1px 4px;">编辑</button>') + '</div>';
           } else {
             equipHtml += '<div style="font-size:0.7rem;color:#555;flex:1;display:flex;align-items:center;justify-content:center;">空</div>';
             equipHtml += '<div style="height:18px;"></div>';
