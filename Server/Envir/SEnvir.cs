@@ -516,7 +516,7 @@ namespace Server.Envir
                     if (source == null)
                     {
                         // 尝试在附近找有效单元格（搜索范围 2 格）
-                        source = FindNearbyValidCell(sourceMap, sPoint, 2);
+                        source = FindNearbyValidCell(sourceMap, sPoint, 5);
                         if (source == null)
                         {
                             LogService.Log($"[地图连接点] 无法修复, SourceRegion: {movement.SourceRegion.ServerDescription}, X:{sPoint.X}, Y:{sPoint.Y}");
