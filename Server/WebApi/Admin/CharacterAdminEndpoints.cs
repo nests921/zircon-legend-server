@@ -273,6 +273,10 @@ namespace Server.WebApi.Admin
             {
                 player.Level = request.Level;
                 player.RefreshStats();
+                // 实时同步到客户端
+                player.Broadcast(new S.ObjectLeveled { ObjectID = player.ObjectID, Level = request.Level });
+                player.Enqueue(new S.LevelChanged { Level = request.Level, Experience = (long)character.Experience });
+                player.LevelUp();
             }
 
             SEnvir.SaveUserDatas();
@@ -323,6 +327,8 @@ namespace Server.WebApi.Admin
                 if (player.Magics.TryGetValue(magic.Info.Magic, out var pm))
                 {
                     pm.Level = request.Level;
+                    // 实时同步到客户端
+                    player.Enqueue(new S.MagicLeveled { InfoIndex = magic.Info.Index, Level = request.Level });
                 }
             }
 
