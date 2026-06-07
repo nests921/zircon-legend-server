@@ -185,6 +185,21 @@ namespace Server.WebApi.Admin
                     stats.Add(new StatItemDto { StatName = pair.Key.ToString(), Value = pair.Value });
             }
 
+            // 修炼数据 (HermitStats)
+            var hermitStats = new List<StatItemDto>();
+            if (character.HermitStats != null)
+            {
+                foreach (var pair in character.HermitStats.Values)
+                    hermitStats.Add(new StatItemDto { StatName = pair.Key.ToString(), Value = pair.Value });
+            }
+            var trainingData = new TrainingDataDto
+            {
+                RemainingPoints = Math.Max(0, character.Level - 39 - character.SpentPoints),
+                TotalPoints = Math.Max(0, character.Level - 39),
+                SpentPoints = character.SpentPoints,
+                HermitStats = hermitStats
+            };
+
             // 在线额外信息
             var detail = new CharacterDetailDto
             {
@@ -207,7 +222,8 @@ namespace Server.WebApi.Admin
                 Inventory = inventory,
                 Skills = skills,
                 Stats = stats,
-                TrainingPoints = character.Level * 3
+                TrainingPoints = character.Level * 3,
+                TrainingData = trainingData
             };
 
             return Results.Json(AdminApiResponse<CharacterDetailDto>.Ok(detail));
@@ -322,9 +338,22 @@ namespace Server.WebApi.Admin
                     if (Enum.TryParse<Stat>(stat.StatName, out var statEnum))
                     {
                         character.LastStats[statEnum] = stat.Value;
+
+                        // 同时更新 HermitStats（如果该属性可修炼）
+                        if (IsHermitTrainableStat(statEnum))
+                            character.HermitStats[statEnum] = stat.Value;
                     }
                 }
             }
+
+            // 同步 SpentPoints（根据 HermitStats 总点数重新计算）
+            int totalHermitPoints = 0;
+            if (character.HermitStats != null)
+            {
+                foreach (var pair in character.HermitStats.Values)
+                    totalHermitPoints += Math.Abs(pair.Value);
+            }
+            character.SpentPoints = totalHermitPoints;
 
             // 如果角色在线，同步更新 PlayerObject 的属性
             var player = SEnvir.Players?.FirstOrDefault(p =>
@@ -498,6 +527,20 @@ namespace Server.WebApi.Admin
             LogService.Log($"[AdminAPI] 角色 {name} 已被删除");
             return Results.Json(AdminApiResponse.Ok($"角色 '{name}' 已删除"));
         }
+
+        /// <summary>
+        /// 判断是否为可修炼属性
+        /// </summary>
+        private static readonly HashSet<Stat> HermitTrainableStats = new()
+        {
+            Stat.MaxAC, Stat.MaxMR,
+            Stat.MaxDC, Stat.MaxMC, Stat.MaxSC,
+            Stat.Health, Stat.Mana,
+            Stat.FireAttack, Stat.IceAttack, Stat.LightningAttack, Stat.WindAttack,
+            Stat.HolyAttack, Stat.DarkAttack, Stat.PhantomAttack
+        };
+
+        private static bool IsHermitTrainableStat(Stat stat) => HermitTrainableStats.Contains(stat);
     }
 
     #region DTOs
@@ -593,6 +636,9 @@ namespace Server.WebApi.Admin
 
         [JsonPropertyName("stats")]
         public List<StatItemDto> Stats { get; set; } = new();
+
+        [JsonPropertyName("trainingData")]
+        public TrainingDataDto? TrainingData { get; set; }
     }
 
     /// <summary>
@@ -713,6 +759,24 @@ namespace Server.WebApi.Admin
 
         [JsonPropertyName("y")]
         public int? Y { get; set; }
+    }
+
+    /// <summary>
+    /// 修炼数据 DTO
+    /// </summary>
+    public class TrainingDataDto
+    {
+        [JsonPropertyName("remainingPoints")]
+        public int RemainingPoints { get; set; }
+
+        [JsonPropertyName("totalPoints")]
+        public int TotalPoints { get; set; }
+
+        [JsonPropertyName("spentPoints")]
+        public int SpentPoints { get; set; }
+
+        [JsonPropertyName("hermitStats")]
+        public List<StatItemDto> HermitStats { get; set; } = new();
     }
 
     /// <summary>

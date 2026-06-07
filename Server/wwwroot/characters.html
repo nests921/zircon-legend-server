@@ -862,29 +862,27 @@
           '</div>'
         ].join('\n');
 
-        // 装备 Tab — 固定槽位面板（仿客户端装备界面）
-        var slotNames = ['武器','衣服','头盔','项链','手镯','手镯','戒指','戒指','护身符','腰带','靴子','宝石','毒符'];
+        // 装备 Tab — 4x4 网格，16个客户端槽位
+        var slotNames = ['武器','盾牌','衣服','鞋子','火把','勋章','头盔','项链','手镯L','手镯R','戒指L','戒指R','毒符','护身符','马甲','花'];
         var equipMap = {};
         if (data.equipment) {
           data.equipment.forEach(function(e) {
-            // 数据库槽位(1000+) 映射到显示槽位(0-12)
             var displaySlot = e.slot >= 1000 ? e.slot - 1000 : e.slot;
             equipMap[displaySlot] = e;
           });
         }
-        var equipHtml = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px;">';
-        for (var i = 0; i <= 12; i++) {
+        var equipHtml = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:4px;">';
+        for (var i = 0; i < 16; i++) {
           var item = equipMap[i];
-          equipHtml += '<div class="equip-slot" style="background:var(--bg-tertiary);border:2px solid ' + (item ? '#a855f7' : '#333') + ';border-radius:8px;padding:8px;text-align:center;min-height:60px;">';
-          equipHtml += '<div style="font-size:0.7rem;color:var(--text-secondary);margin-bottom:2px;">' + slotNames[i] + '</div>';
+          equipHtml += '<div style="background:var(--bg-tertiary);border:2px solid ' + (item ? '#a855f7' : '#333') + ';border-radius:8px;padding:6px;text-align:center;min-height:80px;display:flex;flex-direction:column;justify-content:space-between;">';
+          equipHtml += '<div style="font-size:0.75rem;color:var(--text-secondary);font-weight:600;margin-bottom:2px;">' + slotNames[i] + '</div>';
           if (item) {
-            equipHtml += '<div style="font-size:1.2rem;">' + getSlotIcon(i) + '</div>';
-            equipHtml += '<div style="font-size:0.75rem;color:var(--text-primary);">' + escapeHtml(item.itemName) + '</div>';
-            equipHtml += '<div style="font-size:0.65rem;color:var(--text-secondary);" title="持久度">' + item.durability + '/' + item.maxDurability + '</div>';
-            equipHtml += '<div style="margin-top:4px;"><button class="btn btn-sm btn-secondary" onclick="showEquipEdit(\'' + escapeHtml(data.name) + '\', ' + item.slot + ', \'' + escapeHtml(item.itemName) + '\', ' + item.durability + ', ' + item.maxDurability + ')" style="font-size:0.65rem;padding:2px 6px;">编辑</button></div>';
+            equipHtml += '<div style="font-size:0.8rem;color:var(--text-primary);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + escapeHtml(item.itemName) + '">' + escapeHtml(item.itemName) + '</div>';
+            equipHtml += '<div style="font-size:0.65rem;color:var(--text-secondary);">持久: ' + item.durability + '/' + item.maxDurability + '</div>';
+            equipHtml += '<div><button class="btn btn-sm btn-secondary" onclick="showEquipEdit(\'' + escapeHtml(data.name) + '\', ' + item.slot + ', \'' + escapeHtml(item.itemName) + '\', ' + item.durability + ', ' + item.maxDurability + ')" style="font-size:0.6rem;padding:1px 4px;">编辑</button></div>';
           } else {
-            equipHtml += '<div style="font-size:1.2rem;opacity:0.3;">⬜</div>';
-            equipHtml += '<div style="font-size:0.7rem;color:#555;">空</div>';
+            equipHtml += '<div style="font-size:0.7rem;color:#555;flex:1;display:flex;align-items:center;justify-content:center;">空</div>';
+            equipHtml += '<div style="height:18px;"></div>';
           }
           equipHtml += '</div>';
         }
@@ -932,65 +930,81 @@
           document.getElementById('detailTabSkills').innerHTML = '<p style="color: var(--text-tertiary); padding: 1rem 0;">未学习任何技能</p>';
         }
 
-        // 修炼 Tab — 可编辑修炼点数
-        if (data.stats && data.stats.length > 0) {
-          var mainStats = ['Health','Mana','MinDC','MaxDC','MinMC','MaxMC','MinSC','MaxSC','MinAC','MaxAC','MinMR','MaxMR','Accuracy','Agility','AttackSpeed','Luck','CriticalChance','CriticalDamage'];
-          var statNames = {
-            'Health': '生命', 'Mana': '魔法', 'MinDC': '最小破坏', 'MaxDC': '最大破坏',
-            'MinMC': '最小自然', 'MaxMC': '最大自然', 'MinSC': '最小精神', 'MaxSC': '最大精神',
-            'MinAC': '最小物防', 'MaxAC': '最大物防', 'MinMR': '最小魔防', 'MaxMR': '最大魔防',
-            'Accuracy': '准确', 'Agility': '敏捷', 'AttackSpeed': '攻速', 'Luck': '幸运',
-            'CriticalChance': '暴击率', 'CriticalDamage': '暴击伤害'
+        // 修炼 Tab — 使用 HermitStats 修炼数据
+        if (data.trainingData && data.trainingData.hermitStats && data.trainingData.hermitStats.length > 0) {
+          var hermitStatNames = {
+            'MaxAC': '物防', 'MaxMR': '魔防', 'MaxDC': '破坏',
+            'MaxMC': '自然魔攻', 'MaxSC': '精神魔攻',
+            'Health': '生命', 'Mana': '魔法',
+            'FireAttack': '火', 'IceAttack': '冰', 'LightningAttack': '雷', 'WindAttack': '风',
+            'HolyAttack': '神圣', 'DarkAttack': '暗黑', 'PhantomAttack': '幻影'
           };
-          var filtered = data.stats.filter(function(s) { return mainStats.indexOf(s.statName) >= 0; });
-          // 保存初始值用于计算已分配点数
-          window._statInitValues = {};
-          window._statCurrentValues = {};
-          window._statLevel = data.level;
-          window._statTrainingTotal = data.trainingPoints || data.level * 3;
-          filtered.forEach(function(s) {
-            window._statInitValues[s.statName] = s.value;
-            window._statCurrentValues[s.statName] = s.value;
+          // 保存 HermitStats 初始值和当前值
+          window._hermitInitValues = {};
+          window._hermitCurrentValues = {};
+          data.trainingData.hermitStats.forEach(function(s) {
+            window._hermitInitValues[s.statName] = s.value;
+            window._hermitCurrentValues[s.statName] = s.value;
           });
-          var trainingTotal = data.trainingPoints || data.level * 3;
-          var allocated = 0;
-          for (var name in window._statInitValues) {
-            allocated += window._statCurrentValues[name] - window._statInitValues[name];
-          }
-          var available = trainingTotal - allocated;
+          window._hermitTotalPoints = data.trainingData.totalPoints;
+          window._hermitSpentPoints = data.trainingData.spentPoints;
+          var remaining = data.trainingData.remainingPoints;
           var html = '<div class="training-info">';
-          html += '<div class="info-item"><label>总训练点数</label><span id="trainingTotal">' + trainingTotal + '</span></div>';
-          html += '<div class="info-item"><label>已分配</label><span id="trainingAllocated">' + allocated + '</span></div>';
-          html += '<div class="info-item"><label>剩余</label><span id="trainingAvailable" style="' + (available <= 0 ? 'color:#ef4444;' : '') + '">' + available + '</span></div>';
+          html += '<div class="info-item"><label>总修炼点</label><span id="hermitTotal">' + data.trainingData.totalPoints + '</span></div>';
+          html += '<div class="info-item"><label>已用修炼点</label><span id="hermitSpent">' + data.trainingData.spentPoints + '</span></div>';
+          html += '<div class="info-item"><label>剩余修炼点</label><span id="hermitRemaining" style="' + (remaining <= 0 ? 'color:#ef4444;' : '') + '">' + remaining + '</span></div>';
           html += '</div>';
-          html += '<div id="statsEditor">';
-          filtered.forEach(function(s) {
-            html += '<div class="stat-row" data-stat="' + s.statName + '">';
-            html += '<span class="stat-label">' + (statNames[s.statName] || s.statName) + '</span>';
+          html += '<div id="hermitStatsEditor">';
+          var statsOrder = ['MaxAC','MaxMR','MaxDC','MaxMC','MaxSC','Health','Mana','FireAttack','IceAttack','LightningAttack','WindAttack','HolyAttack','DarkAttack','PhantomAttack'];
+          statsOrder.forEach(function(name) {
+            if (window._hermitInitValues[name] === undefined) return;
+            html += '<div class="stat-row" data-stat="' + name + '">';
+            html += '<span class="stat-label">' + (hermitStatNames[name] || name) + '</span>';
             html += '<div class="stat-controls">';
-            html += '<button class="stat-btn" onclick="statAdjust(\'' + s.statName + '\', -1)" id="statBtn_' + s.statName + '_minus">-</button>';
-            html += '<span class="stat-value" id="statVal_' + s.statName + '">' + s.value + '</span>';
-            html += '<button class="stat-btn" onclick="statAdjust(\'' + s.statName + '\', 1)" id="statBtn_' + s.statName + '_plus">+</button>';
+            html += '<button class="stat-btn" onclick="hermitAdjust(\'' + name + '\', -1)" id="hermitBtn_' + name + '_minus">-</button>';
+            html += '<span class="stat-value" id="hermitVal_' + name + '">' + window._hermitCurrentValues[name] + '</span>';
+            html += '<button class="stat-btn" onclick="hermitAdjust(\'' + name + '\', 1)" id="hermitBtn_' + name + '_plus">+</button>';
             html += '</div></div>';
           });
           html += '</div>';
-          html += '<div style="margin-top:0.75rem;"><button class="btn btn-primary btn-sm" onclick="saveStats(\'' + escapeHtml(data.name) + '\')">保存修炼</button></div>';
+          html += '<div style="margin-top:0.75rem;"><button class="btn btn-primary btn-sm" onclick="saveHermitStats(\'' + escapeHtml(data.name) + '\')">保存修炼</button></div>';
           document.getElementById('detailTabTraining').innerHTML = html;
 
-          // 属性 Tab — 只显示玩家角色面板可见属性
-          var visibleStats = ['Health','Mana','MaxHP','MaxMP','MinDC','MaxDC','MinMC','MaxMC','MinSC','MaxSC',
-            'MinAC','MaxAC','MinMR','MaxMR','Accuracy','Agility','AttackSpeed','Luck',
-            'CriticalChance','CriticalDamage','MagicShield','BagWeight','Comfort','HandWeight','WearWeight',
-            'HolyAttack','DarkAttack','PhantomAttack','HolyResist','DarkResist','PhantomResist',
-            'FireAttack','IceAttack','LightningAttack','WindAttack','FireResist','IceResist','LightningResist','WindResist',
-            'DamageReduction','DamageAdd','DamageReturn','LifeSteal','HealthRegen','ManaRegen','PoisonResist','PoisonRecovery'];
+          // 属性 Tab — 仅显示战斗属性
+          var combatStats = ['MaxAC','MaxMR','MaxDC','MaxMC','MaxSC','Health','Mana',
+            'Accuracy','Agility','AttackSpeed','Luck','CriticalChance',
+            'FireAttack','IceAttack','LightningAttack','WindAttack','HolyAttack','DarkAttack','PhantomAttack',
+            'FireResistance','IceResistance','LightningResistance','WindResistance','HolyResistance','DarkResistance','PhantomResistance','PhysicalResistance'];
+          var combatNames = {
+            'MaxAC': '物防', 'MaxMR': '魔防',
+            'MaxDC': '破坏', 'MaxMC': '自然魔攻', 'MaxSC': '精神魔攻',
+            'Health': '生命', 'Mana': '魔法',
+            'Accuracy': '准确', 'Agility': '敏捷', 'AttackSpeed': '攻速', 'Luck': '幸运', 'CriticalChance': '暴击率',
+            'FireAttack': '火攻', 'IceAttack': '冰攻', 'LightningAttack': '雷攻', 'WindAttack': '风攻',
+            'HolyAttack': '神圣攻击', 'DarkAttack': '暗黑攻击', 'PhantomAttack': '幻影攻击',
+            'FireResistance': '火抗', 'IceResistance': '冰抗', 'LightningResistance': '雷抗', 'WindResistance': '风抗',
+            'HolyResistance': '神圣抗性', 'DarkResistance': '暗黑抗性', 'PhantomResistance': '幻影抗性',
+            'PhysicalResistance': '物理抗性'
+          };
           if (data.stats && data.stats.length > 0) {
+            // 建立 statName 到 value 的查找表
+            var statMap = {};
+            data.stats.forEach(function(s) { statMap[s.statName] = s.value; });
             var statsHtml = '<div class="stats-grid">';
-            data.stats.forEach(function(s) {
-              if (visibleStats.indexOf(s.statName) >= 0) {
-                var cn = statNameMap[s.statName] || s.statName;
-                statsHtml += '<div class="stat-item"><span class="stat-name">' + cn + '</span><span class="stat-value">' + s.value + '</span></div>';
-              }
+            // 分组显示
+            var groups = [
+              { title: '基础属性', stats: ['MaxAC','MaxMR','MaxDC','MaxMC','MaxSC','Health','Mana'] },
+              { title: '战斗属性', stats: ['Accuracy','Agility','AttackSpeed','Luck','CriticalChance'] },
+              { title: '元素攻击', stats: ['FireAttack','IceAttack','LightningAttack','WindAttack','HolyAttack','DarkAttack','PhantomAttack'] },
+              { title: '元素防御', stats: ['FireResistance','IceResistance','LightningResistance','WindResistance','HolyResistance','DarkResistance','PhantomResistance','PhysicalResistance'] }
+            ];
+            groups.forEach(function(g) {
+              statsHtml += '<div style="grid-column:1/-1;font-size:0.75rem;color:var(--text-tertiary);margin-top:4px;">' + g.title + '</div>';
+              g.stats.forEach(function(name) {
+                if (statMap[name] !== undefined) {
+                  statsHtml += '<div class="stat-item"><span class="stat-name">' + (combatNames[name] || name) + '</span><span class="stat-value">' + statMap[name] + '</span></div>';
+                }
+              });
             });
             statsHtml += '</div>';
             document.getElementById('detailTabStats').innerHTML = statsHtml;
@@ -1024,8 +1038,8 @@
 
     // 获取装备槽位对应图标
     function getSlotIcon(slot) {
-      var map = {0:'⚔️',1:'👕',2:'🪖',3:'🔥',4:'📿',5:'🧤',6:'🧤',7:'💍',8:'💍',9:'🔗',10:'👢'};
-      return map[slot] || '📦';
+      var map = {0:'武器',1:'盾牌',2:'衣服',3:'鞋子',4:'火把',5:'勋章',6:'头盔',7:'项链',8:'手镯L',9:'手镯R',10:'戒指L',11:'戒指R',12:'毒符',13:'护身符',14:'马甲',15:'花'};
+      return map[slot] || '?';
     }
 
     // 属性名中文映射（覆盖所有 Stat 枚举值）
@@ -1076,81 +1090,79 @@
       Duration:'持久',CritReduction:'暴击减免',MagicSpeed:'魔法速度',
       PickUpRadius:'捡拾范围',Healing:'完全愈合',HealingCap:'每刻度最大治疗量' };
 
-    // 装备槽位图标
-    function getSlotIcon(s) {
-      var icons = {0:'⚔️',1:'🛡️',2:'⛑️',3:'📿',4:'💎',5:'💎',6:'💍',7:'💍',8:'🎗️',9:'🎽',10:'👢',11:'💠',12:'🔥'};
-      return icons[s] || '📦';
-    }
+    // 装备槽位图标（已废弃，保留为空函数避免报错）
+    function getSlotIcon_old(s) { return ''; }
 
-    // 修炼属性调整
-    function statAdjust(statName, delta) {
-      var current = window._statCurrentValues[statName];
-      var initial = window._statInitValues[statName];
+    // 修炼属性调整（基于 HermitStats）
+    function hermitAdjust(statName, delta) {
+      var current = window._hermitCurrentValues[statName];
+      var initial = window._hermitInitValues[statName];
       if (current === undefined || initial === undefined) return;
 
       var newVal = current + delta;
+      if (newVal < 0) return;
       if (newVal < initial) return;
 
-      // 检查可用点数
+      // 检查修炼点限制（增加时需要消耗修炼点）
       if (delta > 0) {
-        var trainingTotal = window._statTrainingTotal || window._statLevel * 3;
-        var allocated = 0;
-        for (var name in window._statInitValues) {
-          var v = (name === statName) ? newVal : window._statCurrentValues[name];
-          allocated += v - window._statInitValues[name];
+        var totalPoints = window._hermitTotalPoints;
+        var currentSpent = 0;
+        for (var name in window._hermitInitValues) {
+          var v = (name === statName) ? newVal : window._hermitCurrentValues[name];
+          currentSpent += v;
         }
-        if (allocated > trainingTotal) return;
+        if (currentSpent > totalPoints) return;
       }
 
-      window._statCurrentValues[statName] = newVal;
-      recalcStatsUI();
+      window._hermitCurrentValues[statName] = newVal;
+      hermitRecalcUI();
     }
 
-    // 刷新修炼UI（更新数值和按钮状态）
-    function recalcStatsUI() {
-      var trainingTotal = window._statTrainingTotal || window._statLevel * 3;
-      var allocated = 0;
-      for (var name in window._statInitValues) {
-        allocated += window._statCurrentValues[name] - window._statInitValues[name];
+    // 刷新修炼UI（基于 HermitStats）
+    function hermitRecalcUI() {
+      var totalPoints = window._hermitTotalPoints;
+      var spent = 0;
+      for (var name in window._hermitInitValues) {
+        spent += window._hermitCurrentValues[name];
       }
-      var available = trainingTotal - allocated;
+      var remaining = totalPoints - spent;
 
       // 更新显示数值
-      for (var name in window._statCurrentValues) {
-        var el = document.getElementById('statVal_' + name);
-        if (el) el.textContent = window._statCurrentValues[name];
+      for (var name in window._hermitCurrentValues) {
+        var el = document.getElementById('hermitVal_' + name);
+        if (el) el.textContent = window._hermitCurrentValues[name];
       }
 
-      document.getElementById('trainingAllocated').textContent = allocated;
-      var availEl = document.getElementById('trainingAvailable');
-      availEl.textContent = available;
-      availEl.style.color = available <= 0 ? '#ef4444' : '';
+      document.getElementById('hermitSpent').textContent = spent;
+      var remEl = document.getElementById('hermitRemaining');
+      remEl.textContent = remaining;
+      remEl.style.color = remaining <= 0 ? '#ef4444' : '';
 
       // 更新按钮状态
-      for (var name in window._statInitValues) {
-        var val = window._statCurrentValues[name];
-        var init = window._statInitValues[name];
-        var btnMinus = document.getElementById('statBtn_' + name + '_minus');
-        var btnPlus = document.getElementById('statBtn_' + name + '_plus');
-        if (btnMinus) btnMinus.disabled = (val <= init);
-        if (btnPlus) btnPlus.disabled = (available <= 0);
+      for (var name in window._hermitInitValues) {
+        var val = window._hermitCurrentValues[name];
+        var init = window._hermitInitValues[name];
+        var btnMinus = document.getElementById('hermitBtn_' + name + '_minus');
+        var btnPlus = document.getElementById('hermitBtn_' + name + '_plus');
+        if (btnMinus) btnMinus.disabled = (val <= init || val <= 0);
+        if (btnPlus) btnPlus.disabled = (remaining <= 0);
       }
     }
 
-    // 保存修炼属性
-    async function saveStats(charName) {
+    // 保存修炼属性（基于 HermitStats）
+    async function saveHermitStats(charName) {
       var statsList = [];
-      for (var name in window._statCurrentValues) {
-        statsList.push({ statName: name, value: window._statCurrentValues[name] });
+      for (var name in window._hermitCurrentValues) {
+        statsList.push({ statName: name, value: window._hermitCurrentValues[name] });
       }
       try {
         await api.post('/api/admin/characters/' + encodeURIComponent(charName) + '/stats', { stats: statsList });
         alert('修炼属性已保存');
         // 更新初始值为当前值
-        for (var name in window._statCurrentValues) {
-          window._statInitValues[name] = window._statCurrentValues[name];
+        for (var name in window._hermitCurrentValues) {
+          window._hermitInitValues[name] = window._hermitCurrentValues[name];
         }
-        recalcStatsUI();
+        hermitRecalcUI();
       } catch (error) {
         alert('保存失败: ' + error.message);
       }
