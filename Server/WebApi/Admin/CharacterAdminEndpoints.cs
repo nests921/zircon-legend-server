@@ -275,9 +275,8 @@ namespace Server.WebApi.Admin
                 player.Level = request.Level;
                 player.RefreshStats();
                 // 实时同步到客户端
-                player.Broadcast(new S.ObjectLeveled { ObjectID = player.ObjectID, Level = request.Level });
+                player.Broadcast(new S.ObjectLeveled { ObjectID = player.ObjectID });
                 player.Enqueue(new S.LevelChanged { Level = request.Level, Experience = (long)character.Experience });
-                player.LevelUp();
             }
 
             SEnvir.SaveUserDatas();
