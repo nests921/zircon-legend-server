@@ -400,29 +400,41 @@
           <div id="equipStatsContainer" style="margin-bottom:0.5rem;"></div>
           <div style="display:flex;gap:0.5rem;align-items:center;">
             <select id="equipNewStatName" class="form-input" style="flex:1;width:auto;">
-              <option value="MaxDC">MaxDC(攻击)</option>
-              <option value="MaxMC">MaxMC(魔法)</option>
-              <option value="MaxSC">MaxSC(道术)</option>
-              <option value="MaxAC">MaxAC(防御)</option>
-              <option value="MaxMR">MaxMR(魔防)</option>
-              <option value="Accuracy">Accuracy(准确)</option>
-              <option value="Agility">Agility(敏捷)</option>
-              <option value="AttackSpeed">AttackSpeed(攻速)</option>
-              <option value="Luck">Luck(幸运)</option>
-              <option value="CriticalChance">CriticalChance(暴击)</option>
-              <option value="CriticalDamage">CriticalDamage(暴伤)</option>
-              <option value="Health">Health(生命)</option>
-              <option value="Mana">Mana(魔法)</option>
-              <option value="DamageAdd">DamageAdd(伤害加成)</option>
-              <option value="DamageReduction">DamageReduction(伤害减免)</option>
-              <option value="LifeSteal">LifeSteal(偷取)</option>
-              <option value="FireAttack">FireAttack(火攻)</option>
-              <option value="IceAttack">IceAttack(冰攻)</option>
-              <option value="LightningAttack">LightningAttack(雷攻)</option>
-              <option value="WindAttack">WindAttack(风攻)</option>
-              <option value="HolyAttack">HolyAttack(神圣)</option>
-              <option value="DarkAttack">DarkAttack(暗黑)</option>
-              <option value="PhantomAttack">PhantomAttack(幻影)</option>
+              <optgroup label="基础属性">
+                <option value="MaxDC">攻击</option><option value="MaxMC">魔法</option><option value="MaxSC">道术</option>
+                <option value="MaxAC">防御</option><option value="MaxMR">魔防</option>
+                <option value="Health">生命值</option><option value="Mana">魔法值</option>
+                <option value="MinDC">最小攻击</option><option value="MinMC">最小魔法</option><option value="MinSC">最小道术</option>
+                <option value="MinAC">最小防御</option><option value="MinMR">最小魔防</option>
+              </optgroup>
+              <optgroup label="战斗属性">
+                <option value="Accuracy">准确</option><option value="Agility">敏捷</option>
+                <option value="AttackSpeed">攻击速度</option><option value="Luck">幸运</option>
+                <option value="CriticalChance">暴击率</option><option value="CriticalDamage">暴击伤害</option>
+                <option value="DamageAdd">伤害加成</option><option value="DamageReduction">伤害减免</option>
+                <option value="LifeSteal">生命偷取</option><option value="HealthRegen">生命恢复</option><option value="ManaRegen">魔法恢复</option>
+                <option value="BlockChance">格挡率</option><option value="EvasionChance">闪避率</option>
+                <option value="ReflectDamage">伤害反弹</option>
+              </optgroup>
+              <optgroup label="元素攻击">
+                <option value="FireAttack">火系攻击</option><option value="IceAttack">冰系攻击</option>
+                <option value="LightningAttack">雷系攻击</option><option value="WindAttack">风系攻击</option>
+                <option value="HolyAttack">神圣攻击</option><option value="DarkAttack">暗黑攻击</option><option value="PhantomAttack">幻影攻击</option>
+              </optgroup>
+              <optgroup label="元素抵抗">
+                <option value="FireResistance">火系抵抗</option><option value="IceResistance">冰系抵抗</option>
+                <option value="LightningResistance">雷系抵抗</option><option value="WindResistance">风系抵抗</option>
+                <option value="HolyResistance">神圣抵抗</option><option value="DarkResistance">暗黑抵抗</option><option value="PhantomResistance">幻影抵抗</option>
+              </optgroup>
+              <optgroup label="特殊效果">
+                <option value="MagicShield">魔法盾</option><option value="PoisonResist">毒抵抗</option>
+                <option value="PoisonRecovery">毒恢复</option><option value="Healing">治疗效果</option>
+                <option value="ParalysisChance">麻痹几率</option><option value="SlowChance">减速几率</option>
+                <option value="SilenceChance">沉默几率</option>
+              </optgroup>
+              <optgroup label="负重">
+                <option value="BagWeight">背包负重</option><option value="WearWeight">穿戴负重</option><option value="HandWeight">手持负重</option>
+              </optgroup>
             </select>
             <input type="number" id="equipNewStatValue" class="form-input" style="width:80px;flex-shrink:0;" placeholder="值" min="0" value="0">
             <button class="btn btn-primary btn-sm" onclick="addEquipStat()" style="white-space:nowrap;">+添加</button>
