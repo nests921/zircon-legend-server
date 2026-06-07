@@ -448,11 +448,14 @@
 
     async function loadPlayers() {
       try {
-        // 加载在线玩家数
+        // 加载在线玩家
         const onlineData = await api.getOnlinePlayers();
-        document.getElementById('onlineCount').textContent = onlineData.players ? onlineData.players.length : 0;
+        var onlinePlayers = onlineData.players || onlineData || [];
+        document.getElementById('onlineCount').textContent = onlinePlayers.length;
+        renderOnlinePlayers(onlinePlayers);
       } catch (error) {
-        console.error('加载在线玩家数失败:', error);
+        console.error('加载在线玩家失败:', error);
+        document.getElementById('onlineCount').textContent = '0';
       }
 
       // 加载所有玩家列表（分页）
@@ -640,6 +643,24 @@
         logout();
         window.location.href = 'index.html';
       }
+    }
+
+    function renderOnlinePlayers(players) {
+      var tbody = document.getElementById('playersTable');
+      if (!players || players.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7">暂无在线玩家</td></tr>';
+        return;
+      }
+      tbody.innerHTML = players.map(function(p) {
+        var name = p.name || p.characterName || '?';
+        return '<tr><td><strong>' + escapeHtml(name) + '</strong></td>'
+          + '<td>' + escapeHtml(p.accountEmail || '-') + '</td>'
+          + '<td>' + (p.level || 0) + '</td>'
+          + '<td>' + escapeHtml(p.class || '-') + '</td>'
+          + '<td>' + escapeHtml(p.map || '-') + '</td>'
+          + '<td style="color:#10b981;">● 在线</td>'
+          + '<td><button class="btn btn-sm btn-primary" onclick="kickPlayer(\'' + escapeHtml(name) + '\')">踢下线</button></td></tr>';
+      }).join('');
     }
   </script>
 </body>
