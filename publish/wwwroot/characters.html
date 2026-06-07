@@ -977,12 +977,20 @@
           html += '<div style="margin-top:0.75rem;"><button class="btn btn-primary btn-sm" onclick="saveStats(\'' + escapeHtml(data.name) + '\')">保存修炼</button></div>';
           document.getElementById('detailTabTraining').innerHTML = html;
 
-          // 属性 Tab — 只读显示
+          // 属性 Tab — 只显示玩家角色面板可见属性
+          var visibleStats = ['Health','Mana','MaxHP','MaxMP','MinDC','MaxDC','MinMC','MaxMC','MinSC','MaxSC',
+            'MinAC','MaxAC','MinMR','MaxMR','Accuracy','Agility','AttackSpeed','Luck',
+            'CriticalChance','CriticalDamage','MagicShield','BagWeight','Comfort','HandWeight','WearWeight',
+            'HolyAttack','DarkAttack','PhantomAttack','HolyResist','DarkResist','PhantomResist',
+            'FireAttack','IceAttack','LightningAttack','WindAttack','FireResist','IceResist','LightningResist','WindResist',
+            'DamageReduction','DamageAdd','DamageReturn','LifeSteal','HealthRegen','ManaRegen','PoisonResist','PoisonRecovery'];
           if (data.stats && data.stats.length > 0) {
             var statsHtml = '<div class="stats-grid">';
             data.stats.forEach(function(s) {
-              var cn = statNameMap[s.statName] || s.statName;
-              statsHtml += '<div class="stat-item"><span class="stat-name">' + cn + '</span><span class="stat-value">' + s.value + '</span></div>';
+              if (visibleStats.indexOf(s.statName) >= 0) {
+                var cn = statNameMap[s.statName] || s.statName;
+                statsHtml += '<div class="stat-item"><span class="stat-name">' + cn + '</span><span class="stat-value">' + s.value + '</span></div>';
+              }
             });
             statsHtml += '</div>';
             document.getElementById('detailTabStats').innerHTML = statsHtml;
