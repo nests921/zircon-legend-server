@@ -515,8 +515,14 @@ namespace Server.Envir
 
                     if (source == null)
                     {
-                        // 地图数据问题，不影响功能，静默跳过
-                        continue;
+                        // 尝试在附近找有效单元格（搜索范围 2 格）
+                        source = FindNearbyValidCell(sourceMap, sPoint, 2);
+                        if (source == null)
+                        {
+                            LogService.Log($"[地图连接点] 无法修复, SourceRegion: {movement.SourceRegion.ServerDescription}, X:{sPoint.X}, Y:{sPoint.Y}");
+                            continue;
+                        }
+                        LogService.Log($"[地图连接点] 已自动修正, SourceRegion: {movement.SourceRegion.ServerDescription}, 原({sPoint.X},{sPoint.Y}) → 新({source.Location.X},{source.Location.Y})");
                     }
 
                     if (source.Movements == null)
@@ -3968,6 +3974,26 @@ namespace Server.Envir
 
             account.Connection?.Player?.ApplyCastleBuff();
             account.Connection?.Player?.ApplyGuildBuff();
+        }
+
+        /// <summary>
+        /// 在指定坐标附近搜索最近的有效单元格
+        /// </summary>
+        private static Cell? FindNearbyValidCell(Map map, Point center, int searchRange)
+        {
+            for (int r = 1; r <= searchRange; r++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    for (int dy = -r; dy <= r; dy++)
+                    {
+                        if (Math.Abs(dx) != r && Math.Abs(dy) != r) continue;
+                        var cell = map.GetCell(new Point(center.X + dx, center.Y + dy));
+                        if (cell != null) return cell;
+                    }
+                }
+            }
+            return null;
         }
     }
 
