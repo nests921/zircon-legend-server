@@ -375,27 +375,58 @@
   <!-- 装备编辑模态框 -->
   <div id="equipEditModal" class="modal" style="display: none;">
     <div class="modal-overlay" onclick="hideEquipEdit()"></div>
-    <div class="modal-content">
+    <div class="modal-content" style="max-width: 520px;">
       <div class="modal-header">
         <h3>编辑装备属性</h3>
         <button class="btn btn-ghost btn-sm" onclick="hideEquipEdit()">&times;</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label>角色名</label>
-          <input type="text" id="equipEditCharName" class="form-input" readonly>
-        </div>
-        <div class="form-group">
           <label>装备名称</label>
           <input type="text" id="equipEditItemName" class="form-input" readonly>
         </div>
-        <div class="form-group">
-          <label>当前持久度</label>
-          <input type="number" id="equipEditCurDur" class="form-input" min="0" placeholder="当前持久度">
+        <div style="display:flex;gap:0.75rem;">
+          <div class="form-group" style="flex:1;">
+            <label>当前持久度</label>
+            <input type="number" id="equipEditCurDur" class="form-input" min="0" placeholder="当前持久度">
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label>最大持久度</label>
+            <input type="number" id="equipEditMaxDur" class="form-input" min="0" placeholder="最大持久度">
+          </div>
         </div>
         <div class="form-group">
-          <label>最大持久度</label>
-          <input type="number" id="equipEditMaxDur" class="form-input" min="0" placeholder="最大持久度">
+          <label>附加属性</label>
+          <div id="equipStatsContainer" style="margin-bottom:0.5rem;"></div>
+          <div style="display:flex;gap:0.5rem;align-items:center;">
+            <select id="equipNewStatName" class="form-input" style="flex:1;width:auto;">
+              <option value="MaxDC">MaxDC(攻击)</option>
+              <option value="MaxMC">MaxMC(魔法)</option>
+              <option value="MaxSC">MaxSC(道术)</option>
+              <option value="MaxAC">MaxAC(防御)</option>
+              <option value="MaxMR">MaxMR(魔防)</option>
+              <option value="Accuracy">Accuracy(准确)</option>
+              <option value="Agility">Agility(敏捷)</option>
+              <option value="AttackSpeed">AttackSpeed(攻速)</option>
+              <option value="Luck">Luck(幸运)</option>
+              <option value="CriticalChance">CriticalChance(暴击)</option>
+              <option value="CriticalDamage">CriticalDamage(暴伤)</option>
+              <option value="Health">Health(生命)</option>
+              <option value="Mana">Mana(魔法)</option>
+              <option value="DamageAdd">DamageAdd(伤害加成)</option>
+              <option value="DamageReduction">DamageReduction(伤害减免)</option>
+              <option value="LifeSteal">LifeSteal(偷取)</option>
+              <option value="FireAttack">FireAttack(火攻)</option>
+              <option value="IceAttack">IceAttack(冰攻)</option>
+              <option value="LightningAttack">LightningAttack(雷攻)</option>
+              <option value="WindAttack">WindAttack(风攻)</option>
+              <option value="HolyAttack">HolyAttack(神圣)</option>
+              <option value="DarkAttack">DarkAttack(暗黑)</option>
+              <option value="PhantomAttack">PhantomAttack(幻影)</option>
+            </select>
+            <input type="number" id="equipNewStatValue" class="form-input" style="width:80px;flex-shrink:0;" placeholder="值" min="0" value="0">
+            <button class="btn btn-primary btn-sm" onclick="addEquipStat()" style="white-space:nowrap;">+添加</button>
+          </div>
         </div>
       </div>
       <div class="modal-footer">
@@ -866,10 +897,13 @@
         // 对照服务端 EquipmentSlot 枚举: Weapon=0,Armour=1,Helmet=2,Torch=3,Necklace=4,BraceletL=5,BraceletR=6,RingL=7,RingR=8,Shoes=9,Poison=10,Amulet=11,Flower=12,HorseArmour=13,Emblem=14,Shield=15
         var slotNames = ['武器','衣服','头盔','火把','项链','手镯L','手镯R','戒指L','戒指R','鞋子','毒符','护身符','花','马甲','勋章','盾牌'];
         var equipMap = {};
+        // 存储每个装备槽位的附加属性，供编辑弹窗使用
+        window._equipStatsMap = {};
         if (data.equipment) {
           data.equipment.forEach(function(e) {
             var displaySlot = e.slot >= 1000 ? e.slot - 1000 : e.slot;
             equipMap[displaySlot] = e;
+            window._equipStatsMap[e.slot] = e.stats || [];
           });
         }
         var equipHtml = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:4px;">';
@@ -1185,19 +1219,72 @@
     // 装备编辑
     var _equipEditSlot = -1;
     var _equipEditCharName = '';
+    var _equipEditStats = [];
 
     function showEquipEdit(charName, slot, itemName, durability, maxDurability) {
       _equipEditCharName = charName;
       _equipEditSlot = slot;
-      document.getElementById('equipEditCharName').value = charName;
       document.getElementById('equipEditItemName').value = itemName;
       document.getElementById('equipEditCurDur').value = durability;
       document.getElementById('equipEditMaxDur').value = maxDurability;
+      // 从全局缓存中读取当前装备的附加属性
+      var cached = window._equipStatsMap && window._equipStatsMap[slot];
+      _equipEditStats = cached ? cached.map(function(s) { return { statName: s.statName, value: s.value }; }) : [];
+      renderEquipStats();
       document.getElementById('equipEditModal').style.display = 'flex';
     }
 
     function hideEquipEdit() {
       document.getElementById('equipEditModal').style.display = 'none';
+    }
+
+    function renderEquipStats() {
+      var container = document.getElementById('equipStatsContainer');
+      if (_equipEditStats.length === 0) {
+        container.innerHTML = '<div style="color:var(--text-tertiary);font-size:0.85rem;padding:0.5rem 0;">暂无附加属性</div>';
+        return;
+      }
+      var html = '';
+      _equipEditStats.forEach(function(s, index) {
+        var label = statNameMap[s.statName] || s.statName;
+        html += '<div class="stat-row" style="margin-bottom:4px;">';
+        html += '<span class="stat-label" style="min-width:100px;">' + label + '</span>';
+        html += '<span style="font-weight:600;color:var(--text-primary);margin-right:auto;padding-left:8px;">' + s.value + '</span>';
+        html += '<button class="btn btn-danger btn-sm" onclick="removeEquipStat(' + index + ')" style="padding:1px 6px;font-size:0.75rem;">删除</button>';
+        html += '</div>';
+      });
+      container.innerHTML = html;
+    }
+
+    function addEquipStat() {
+      var nameSelect = document.getElementById('equipNewStatName');
+      var valueInput = document.getElementById('equipNewStatValue');
+      var statName = nameSelect.value;
+      var value = parseInt(valueInput.value) || 0;
+      if (value === 0) {
+        alert('请输入有效的属性值');
+        return;
+      }
+      // 如果同名属性已存在，则覆盖值
+      var existing = null;
+      for (var i = 0; i < _equipEditStats.length; i++) {
+        if (_equipEditStats[i].statName === statName) {
+          existing = _equipEditStats[i];
+          break;
+        }
+      }
+      if (existing) {
+        existing.value = value;
+      } else {
+        _equipEditStats.push({ statName: statName, value: value });
+      }
+      renderEquipStats();
+      valueInput.value = 0;
+    }
+
+    function removeEquipStat(index) {
+      _equipEditStats.splice(index, 1);
+      renderEquipStats();
     }
 
     async function saveEquipEdit() {
@@ -1211,7 +1298,7 @@
         alert('请输入有效的最大持久度');
         return;
       }
-      var payload = { slot: _equipEditSlot, currentDurability: curDur, maxDurability: maxDur };
+      var payload = { slot: _equipEditSlot, currentDurability: curDur, maxDurability: maxDur, stats: _equipEditStats };
       try {
         await api.post(`/api/admin/characters/${encodeURIComponent(_equipEditCharName)}/equipment`, payload);
         alert('装备属性已更新');

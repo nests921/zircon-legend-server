@@ -144,6 +144,23 @@ namespace Server.WebApi.Admin
                         Flags = item.Flags.ToString()
                     };
 
+                    // 附加属性列表
+                    if (item.AddedStats != null && item.AddedStats.Count > 0)
+                    {
+                        var itemStats = new List<StatItemDto>();
+                        foreach (var s in item.AddedStats)
+                        {
+                            if (s.StatSource == StatSource.Added)
+                            {
+                                itemStats.Add(new StatItemDto { StatName = s.Stat.ToString(), Value = s.Amount });
+                            }
+                        }
+                        if (itemStats.Count > 0)
+                        {
+                            dto.Stats = itemStats;
+                        }
+                    }
+
                     // 装备槽位 >= EquipmentOffSet(1000)，背包槽位 < 1000
                     if (item.Slot >= Globals.EquipmentOffSet)
                         equipment.Add(dto);
@@ -414,20 +431,70 @@ namespace Server.WebApi.Admin
             if (request.MaxDurability.HasValue)
                 item.MaxDurability = Math.Max(0, request.MaxDurability.Value);
 
+            // 更新附加属性
+            bool statsChanged = false;
+            if (request.Stats != null)
+            {
+                // 删除所有 StatSource.Added 的现有属性
+                for (int i = item.AddedStats.Count - 1; i >= 0; i--)
+                {
+                    if (item.AddedStats[i].StatSource == StatSource.Added)
+                    {
+                        item.AddedStats[i].Delete();
+                    }
+                }
+
+                // 添加请求中的新属性（跳过值为 0 的条目）
+                foreach (var statDto in request.Stats)
+                {
+                    if (statDto.Value == 0) continue;
+
+                    if (Enum.TryParse<Stat>(statDto.StatName, out var statEnum))
+                    {
+                        var newStat = SEnvir.UserItemStatsList.CreateNewObject();
+                        newStat.Item = item;
+                        newStat.Stat = statEnum;
+                        newStat.Amount = statDto.Value;
+                        newStat.StatSource = StatSource.Added;
+                    }
+                }
+
+                item.StatsChanged();
+                statsChanged = true;
+            }
+
             // 如果角色在线，同步更新 PlayerObject 并发送网络包
             var player = SEnvir.Players?.FirstOrDefault(p =>
                 string.Equals(p.Character?.CharacterName, name, StringComparison.OrdinalIgnoreCase));
-            if (player != null && request.CurrentDurability.HasValue)
+            if (player != null)
             {
                 int equipIndex = request.Slot - Globals.EquipmentOffSet;
                 if (equipIndex >= 0 && equipIndex < player.Equipment.Length && player.Equipment[equipIndex] == item)
                 {
-                    player.Connection?.Enqueue(new ItemDurability
+                    if (request.CurrentDurability.HasValue)
                     {
-                        GridType = GridType.Equipment,
-                        Slot = equipIndex,
-                        CurrentDurability = item.CurrentDurability
-                    });
+                        player.Connection?.Enqueue(new ItemDurability
+                        {
+                            GridType = GridType.Equipment,
+                            Slot = equipIndex,
+                            CurrentDurability = item.CurrentDurability
+                        });
+                    }
+
+                    if (statsChanged)
+                    {
+                        player.Connection?.Enqueue(new ItemStatsRefreshed
+                        {
+                            GridType = GridType.Equipment,
+                            Slot = equipIndex,
+                            NewStats = new Stats(item.Stats)
+                        });
+                    }
+                }
+
+                if (statsChanged)
+                {
+                    player.RefreshStats();
                 }
 
                 // 提示玩家装备已修改
@@ -666,6 +733,9 @@ namespace Server.WebApi.Admin
 
         [JsonPropertyName("flags")]
         public string Flags { get; set; } = "";
+
+        [JsonPropertyName("stats")]
+        public List<StatItemDto>? Stats { get; set; }
     }
 
     /// <summary>
@@ -792,6 +862,9 @@ namespace Server.WebApi.Admin
 
         [JsonPropertyName("maxDurability")]
         public int? MaxDurability { get; set; }
+
+        [JsonPropertyName("stats")]
+        public List<StatValueDto>? Stats { get; set; }
     }
 
     #endregion
