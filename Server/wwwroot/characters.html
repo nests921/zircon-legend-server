@@ -1206,9 +1206,9 @@
       var totalPoints = window._hermitTotalPoints;
       var spent = 0;
       for (var name in window._hermitInitValues) {
-        spent += window._hermitCurrentValues[name];
+        spent += Math.max(0, window._hermitCurrentValues[name] - (window._hermitInitValues[name] || 0));
       }
-      var remaining = totalPoints - spent;
+      var remaining = Math.max(0, totalPoints - spent);
 
       // 更新显示数值
       for (var name in window._hermitCurrentValues) {
